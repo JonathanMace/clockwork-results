@@ -180,6 +180,40 @@ def process(args):
     axs[3].set_ylim(ymin=0)
     plt.savefig("%s/%s.pdf" % (outputdir, "completion_error"))
 
+    duration = (df["t"].max() - df["t"].min()) / 1000000000
+
+    # Create scatter plots
+    grouped = df.groupby("model_id")
+
+    models = grouped.count()[[]]
+    models["throughput"] = grouped.batch_size.sum() / duration
+    models["batchsize_mean"] = grouped.batch_size.mean()
+
+    plt.clf()
+    ax = plt.gca()
+    models.plot(kind='scatter',x='batchsize_mean', y='throughput',ax=ax)
+    plt.title("Model throughput vs. average batch size")
+    plt.ylabel("Model throughput")
+    plt.xlabel("Average batch size")
+    plt.savefig("%s/%s.pdf" % (outputdir, "throughput_batchsize_scatter"))
+
+
+    grouped = df.groupby(["t_sec", "model_id"])
+
+    windowed_data = grouped.count()[[]]
+    windowed_data["throughput"] = grouped.batch_size.sum()
+    windowed_data["batchsize_mean"] = grouped.batch_size.mean()
+    windowed_data = windowed_data.reset_index()
+
+    plt.clf()
+    ax = plt.gca()
+    windowed_data.plot(kind='scatter',x='batchsize_mean', y='throughput',ax=ax, s=.1)
+    plt.title("Model throughput vs. average batch size, per model, per 1sec window")
+    plt.ylabel("Model throughput")
+    plt.xlabel("Average batch size")
+    plt.savefig("%s/%s.pdf" % (outputdir, "throughput_batchsize_scatter_windowed"))
+
+
 
 if __name__ == '__main__':
     args = parser.parse_args()
