@@ -39,6 +39,8 @@ def process(args):
     df["completion_error_absolute"] = df.expected_exec_complete - df.worker_exec_complete
     df["completion_error_relative"] = df.completion_error_absolute / df.worker_exec_complete
     df["completion_error_relativeto_exec"] = df.completion_error_absolute / df.worker_exec_duration
+    df["completion_error_absolute_magnitude"] = df.completion_error_absolute.abs()
+    df["completion_error_relative_magnitude"] = df.completion_error_relative.abs()
 
     # This is all queueing time (e.g. 20ms scheduling buffer) + network time
     df["non_exec_duration"] = df.controller_action_duration - df.worker_exec_duration
@@ -69,10 +71,18 @@ def process(args):
     ts["max_overpredict_relative"] = 100 * grouped.exec_error_relative.max()
     ts["max_underpredict"] = -grouped.exec_error_absolute.min() / 1000000.0
     ts["max_underpredict_relative"] = -100 * grouped.exec_error_relative.min()
+    ts["max_completion_overpredict"] = grouped.completion_error_absolute.max() / 1000000.0
+    ts["max_completion_overpredict_relative"] = 100 * grouped.completion_error_relative.max()
+    ts["max_completion_underpredict"] = -grouped.completion_error_absolute.min() / 1000000.0
+    ts["max_completion_underpredict_relative"] = -100 * grouped.completion_error_relative.min()
     ts["mean_error"] = grouped.exec_error_absolute_magnitude.mean() / 1000000.0
     ts["mean_error_relative"] = 100 * grouped.exec_error_relative_magnitude.mean()
     ts["p99_error"] = grouped.exec_error_absolute_magnitude.quantile(q=0.99) / 1000000.0
     ts["p99_error_relative"] = 100 * grouped.exec_error_relative_magnitude.quantile(q=0.99)
+    ts["mean_completion_error"] = grouped.completion_error_absolute_magnitude.mean() / 1000000.0
+    ts["mean_completion_error_relative"] = 100 * grouped.exec_error_relative_magnitude.mean()
+    ts["p99_completion_error"] = grouped.completion_error_absolute_magnitude.quantile(q=0.99) / 1000000.0
+    ts["p99_completion_error_relative"] = 100 * grouped.exec_error_relative_magnitude.quantile(q=0.99)
     ts["rmse"] = (grouped.exec_error_relative_sq.sum() / grouped.exec_error_relative_sq.count())**(1/2)
     ts["b1"] = grouped.b1.sum()
     ts["b2"] = grouped.b2.sum()
@@ -147,6 +157,28 @@ def process(args):
     axs[3].set(xlabel="Time (minutes)", ylabel="Error (ms)")
     axs[3].set_ylim(ymin=0)
     plt.savefig("%s/%s.pdf" % (outputdir, "prediction_error"))
+
+    plt.clf()
+    ax = plt.gca()
+    fig, axs = plt.subplots(4)
+    fig.suptitle("Completion Time Prediction Error")
+    ts.plot(kind='line',y='max_completion_overpredict_relative', ax=axs[0], label="Overpredict")
+    ts.plot(kind='line',y='max_completion_underpredict_relative', ax=axs[0], label="Underpredict")
+    axs[0].set(xlabel="", ylabel="Max Error (%)")
+    axs[0].set_ylim(ymin=0)
+    ts.plot(kind='line',y='max_completion_overpredict', ax=axs[1], label="Overpredict")
+    ts.plot(kind='line',y='max_completion_underpredict', ax=axs[1], label="Underpredict")
+    axs[1].set(xlabel="Time (minutes)", ylabel="Max Error (ms)")
+    axs[1].set_ylim(ymin=0)
+    ts.plot(kind='line',y='mean_completion_error_relative', ax=axs[2], label="Mean")
+    ts.plot(kind='line',y='p99_completion_error_relative', ax=axs[2], label="P99")
+    axs[2].set(xlabel="Time (minutes)", ylabel="Error (%)")
+    axs[2].set_ylim(ymin=0)
+    ts.plot(kind='line',y='mean_completion_error', ax=axs[3], label="Mean")
+    ts.plot(kind='line',y='p99_completion_error', ax=axs[3], label="P99")
+    axs[3].set(xlabel="Time (minutes)", ylabel="Error (ms)")
+    axs[3].set_ylim(ymin=0)
+    plt.savefig("%s/%s.pdf" % (outputdir, "completion_error"))
 
 
 if __name__ == '__main__':
