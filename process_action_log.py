@@ -86,6 +86,8 @@ def process(args):
     ts["mean_clock_delta"] = grouped.clock_change_abs.mean()
     ts["p99_clock_delta"] = grouped.clock_change_abs.quantile(q=0.99)
     ts["max_clock_delta"] = grouped.clock_change.max()
+    ts["non_exec_duration_max"] = grouped.non_exec_duration.max() / 1000000.0
+    ts["non_exec_duration_mean"] = grouped.non_exec_duration.mean() / 1000000.0
 
 
 
@@ -97,6 +99,15 @@ def process(args):
     plt.xlabel("Time (minutes)")
     plt.ylabel("Utilization (%)")
     plt.savefig("%s/%s.pdf" % (outputdir, "utilization"))
+
+    plt.clf()
+    ax = plt.gca()
+    ts.plot(kind='line',y='non_exec_duration_max',ax=ax, label="Max")
+    ts.plot(kind='line',y='non_exec_duration_mean',ax=ax, label="Mean")
+    plt.title("Action RTT excluding exec time")
+    plt.xlabel("Time (minutes)")
+    plt.ylabel("RTT (ms)")
+    plt.savefig("%s/%s.pdf" % (outputdir, "action_rtt"))
 
     plt.clf()
     ax = plt.gca()
