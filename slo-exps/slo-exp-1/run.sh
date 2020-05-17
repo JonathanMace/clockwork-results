@@ -31,24 +31,23 @@ echo "The experiment log directory is ${logdir}"
 
 ################################################################################
 
-min_num_models=1
-max_num_models=1
-rate="500"
+min_num_models=2
+max_num_models=4
+rate="1000"
 
 slo_start=1
-slo_end=40
+slo_end=100
 slo_factor=1.5
 slo_op="mul"
 period=60
-dist="fixed-rate"
+dist="poisson" # or /home/arpanbg/dev/my/clockwork-results/slo-exps/slo-exp-1/*md "fixed-rate"
 client_timeout="300s"
 
 echo "Sleeping 10s"
 echo "Exp: ${exp_name}"
-echo "Model: ${model}"
-echo "Number of models: ${num_models}"
-echo "Distribution: ${dist}"
-echo "Request rate: ${rate} requests/second"
+echo "Model: ${model}" # Needed for Plotter script
+echo "Distribution: ${dist}" # Needed for Plotter script
+echo "Request rate: ${rate} requests/second" # Needed for Plotter script
 echo "SLO factor variation: ${slo_start} ${slo_op} by ${slo_factor} up to ${slo_end} every ${period} seconds"
 
 sleep 10s
@@ -57,10 +56,10 @@ sleep 10s
 
 echo "Starting experiment"
 
-for num_models in `seq ${min_num_models} 1 ${max_num_models}`
+for num_models in `seq ${min_num_models} 2 ${max_num_models}`
 do
 	config="num_models=${num_models}"
-	echo "Starting experiment for ${config}"
+	echo "Starting experiment for ${config}" # Needed for Plotter script
 
 	echo "Start Clockwork worker remotely on host ${worker}"
 	logfile="${logdir}/file=worker_${config}.log"
