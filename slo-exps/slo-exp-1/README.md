@@ -61,3 +61,7 @@ Snippets from `./log/2020-05-17-19-55-41/run.log`:
 `SLO factor variation: 1 mul by 1.5 up to 100 every 60 seconds`
 
 ### Graphs produced:
+
+`exp=clockwork-slo-exp-1_num-models=2_dist=poissonrate=1000-rps_ts-2020-05-17-19-55-41.png`
+
+`exp=clockwork-slo-exp-1_num-models=4_dist=poissonrate=1000-rps_ts-2020-05-17-19-55-41.png`
