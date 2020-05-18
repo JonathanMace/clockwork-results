@@ -39,9 +39,9 @@ def plot_percentiles(series, ax):
 
 def plot_utilization_and_goodput_timeseries(args, df):
     gpu_count = len(df.groupby(["gpu_id", "worker_id"]))
-    bucket_duration = 1 * 1000000000
+    bucket_duration = 60 * 1000000000
 
-    grouped = df.groupby("t_sec")
+    grouped = df.groupby("t_min")
     ts = grouped.count()[[]]
 
     ts["actions_per_second"] = grouped.t.count() / bucket_duration
@@ -61,7 +61,7 @@ def plot_utilization_and_goodput_timeseries(args, df):
 def plot_action_duration_timeseries(args, df):
     df["non_exec_duration"] = (df.controller_action_duration - df.worker_exec_duration) / 1000000.0
 
-    grouped = df.groupby("t_sec")
+    grouped = df.groupby("t_min")
     ts = percentiles(grouped, grouped.non_exec_duration)
 
     plt.clf()
@@ -78,7 +78,7 @@ def plot_clocks(args, df):
 
     df["clock_delta"] = df.worker_gpu_clock - df.expected_gpu_clock
 
-    grouped = df.groupby("t_sec")
+    grouped = df.groupby("t_min")
     ts1 = percentiles(grouped, grouped.worker_gpu_clock)
     ts2 = percentiles(grouped, grouped.clock_delta)
 
@@ -103,7 +103,7 @@ def plot_execution_time_predictions(args, df):
     df["exec_error"] = df.expected_exec_duration - df.worker_exec_duration
     df["exec_error_relative"] = 100 * df.exec_error / df.worker_exec_duration
 
-    grouped = df.groupby("t_sec")
+    grouped = df.groupby("t_min")
     ts1 = percentiles(grouped, grouped.exec_error)
     ts2 = percentiles(grouped, grouped.exec_error_relative)
 
@@ -125,7 +125,7 @@ def plot_completion_time_predictions(args, df):
     df["completion_error"] = df.expected_exec_complete - df.worker_exec_complete
     df["completion_error_relative"] = 100 * df.completion_error / df.worker_exec_complete
 
-    grouped = df.groupby("t_sec")
+    grouped = df.groupby("t_min")
     ts1 = percentiles(grouped, grouped.completion_error)
     ts2 = percentiles(grouped, grouped.completion_error_relative)
 
