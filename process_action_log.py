@@ -6,100 +6,47 @@ import numpy as np
 import math
 import pandas as pd
 import matplotlib.pyplot as plt
-import pandas as pd
+import seaborn as sns
+
+import warnings
+warnings.filterwarnings("ignore")
 
 
 parser = argparse.ArgumentParser(description='Process an action log file')
 parser.add_argument('-i', "--inputfile", metavar="INPUTFILE", type=str, default="/local/clockwork_action_log.tsv", help="Path to a clockwork_action_log.tsv file.  Uses /local/clockwork_action_log.tsv by default.")
-parser.add_argument('-o', "--outputdir", metavar="OUTPUTDIR", type=str, default="output", help="Directory to put the processed output.  Directory will be created if it does not exist.")
+parser.add_argument('-o', "--outputdir", metavar="OUTPUTDIR", type=str, default=".", help="Directory to put the processed output.  Directory will be created if it does not exist.")
 
-def process(args):
-    outputdir = args.outputdir
 
-    # Read raw data
-    df = pd.read_csv(args.inputfile, sep="\t", header=0)
+def percentiles(df, series):
+    ts = df.count()[[]]
+    ts["max"] = series.max()
+    ts["p99"] = series.quantile(0.99)
+    ts["p90"] = series.quantile(0.9)
+    ts["p50"] = series.quantile(0.5)
+    ts["p10"] = series.quantile(0.1)
+    ts["p01"] = series.quantile(0.01)
+    ts["min"] = series.min()
+    return ts
 
-    # Drop NaN values which come from incomplete final row output
-    df = df.dropna() 
+def plot_percentiles(series, ax):
+    series.plot(kind='line',y='max',ax=ax)
+    series.plot(kind='line',y='p99',ax=ax)
+    series.plot(kind='line',y='p90',ax=ax)
+    series.plot(kind='line',y='p50',ax=ax)
+    series.plot(kind='line',y='p10',ax=ax)
+    series.plot(kind='line',y='p01',ax=ax)
+    series.plot(kind='line',y='min',ax=ax)
 
-    # Drop error actions
-    df = df[df.status == 0]
-
-    # Add a bucket column per second and minute
-    df["t_sec"] = ((df.t - min(df.t)) / 1000000000).astype("int64")
-    df["t_min"] = ((df.t - min(df.t)) / 60000000000).astype("int64")
-
-    # Prediction errors
-    df["exec_error_absolute"] = df.expected_exec_duration - df.worker_exec_duration
-    df["exec_error_relative"] = df.exec_error_absolute / df.worker_exec_duration
-    df["exec_error_relative_sq"] = df.exec_error_relative * df.exec_error_relative
-    df["exec_error_absolute_magnitude"] = df.exec_error_absolute.abs()
-    df["exec_error_relative_magnitude"] = df.exec_error_relative.abs()
-
-    df["completion_error_absolute"] = df.expected_exec_complete - df.worker_exec_complete
-    df["completion_error_relative"] = df.completion_error_absolute / df.worker_exec_complete
-    df["completion_error_relativeto_exec"] = df.completion_error_absolute / df.worker_exec_duration
-    df["completion_error_absolute_magnitude"] = df.completion_error_absolute.abs()
-    df["completion_error_relative_magnitude"] = df.completion_error_relative.abs()
-
-    # This is all queueing time (e.g. 20ms scheduling buffer) + network time
-    df["non_exec_duration"] = df.controller_action_duration - df.worker_exec_duration
-
-    # Clocks
-    df["clock_change"] = df.worker_gpu_clock - df.expected_gpu_clock
-    df["clock_change_abs"] = (df.worker_gpu_clock - df.expected_gpu_clock).abs()
-    df["clock_change_relative"] = df.clock_change / df.expected_gpu_clock
-
-    # Unroll batch size
-    df["b1"] = df.batch_size == 1
-    df["b2"] = df.batch_size == 2
-    df["b4"] = df.batch_size == 4
-    df["b8"] = df.batch_size == 8
-    df["b16"] = df.batch_size == 16
-
+def plot_utilization_and_goodput_timeseries(args, df):
     gpu_count = len(df.groupby(["gpu_id", "worker_id"]))
+    bucket_duration = 1 * 1000000000
 
-    grouped = df.groupby("t_min")
-
-    # Create timeseries
-    bucket_duration = 60
+    grouped = df.groupby("t_sec")
     ts = grouped.count()[[]]
+
     ts["actions_per_second"] = grouped.t.count() / bucket_duration
-    ts["utilization"] = 100 * grouped.worker_exec_duration.sum() / (bucket_duration * 1000000000) / gpu_count
-    ts["goodput"] = 100 * grouped.goodput.sum() / (bucket_duration * 1000000000) / gpu_count
-    ts["max_overpredict"] = grouped.exec_error_absolute.max() / 1000000.0
-    ts["max_overpredict_relative"] = 100 * grouped.exec_error_relative.max()
-    ts["max_underpredict"] = -grouped.exec_error_absolute.min() / 1000000.0
-    ts["max_underpredict_relative"] = -100 * grouped.exec_error_relative.min()
-    ts["max_completion_overpredict"] = grouped.completion_error_absolute.max() / 1000000.0
-    ts["max_completion_overpredict_relative"] = 100 * grouped.completion_error_relative.max()
-    ts["max_completion_underpredict"] = -grouped.completion_error_absolute.min() / 1000000.0
-    ts["max_completion_underpredict_relative"] = -100 * grouped.completion_error_relative.min()
-    ts["mean_error"] = grouped.exec_error_absolute_magnitude.mean() / 1000000.0
-    ts["mean_error_relative"] = 100 * grouped.exec_error_relative_magnitude.mean()
-    ts["p99_error"] = grouped.exec_error_absolute_magnitude.quantile(q=0.99) / 1000000.0
-    ts["p99_error_relative"] = 100 * grouped.exec_error_relative_magnitude.quantile(q=0.99)
-    ts["mean_completion_error"] = grouped.completion_error_absolute_magnitude.mean() / 1000000.0
-    ts["mean_completion_error_relative"] = 100 * grouped.exec_error_relative_magnitude.mean()
-    ts["p99_completion_error"] = grouped.completion_error_absolute_magnitude.quantile(q=0.99) / 1000000.0
-    ts["p99_completion_error_relative"] = 100 * grouped.exec_error_relative_magnitude.quantile(q=0.99)
-    ts["rmse"] = (grouped.exec_error_relative_sq.sum() / grouped.exec_error_relative_sq.count())**(1/2)
-    ts["b1"] = grouped.b1.sum()
-    ts["b2"] = grouped.b2.sum()
-    ts["b4"] = grouped.b4.sum()
-    ts["b8"] = grouped.b8.sum()
-    ts["b16"] = grouped.b16.sum()
-    ts["min_clock"] = grouped.worker_gpu_clock.min()
-    ts["mean_clock"] = grouped.worker_gpu_clock.mean()
-    ts["max_clock"] = grouped.worker_gpu_clock.max()
-    ts["min_clock_delta"] = -grouped.clock_change.min()
-    ts["mean_clock_delta"] = grouped.clock_change_abs.mean()
-    ts["p99_clock_delta"] = grouped.clock_change_abs.quantile(q=0.99)
-    ts["max_clock_delta"] = grouped.clock_change.max()
-    ts["non_exec_duration_max"] = grouped.non_exec_duration.max() / 1000000.0
-    ts["non_exec_duration_mean"] = grouped.non_exec_duration.mean() / 1000000.0
-
-
+    ts["utilization"] = 100 * grouped.worker_exec_duration.sum() / (bucket_duration) / gpu_count
+    ts["goodput"] = 100 * grouped.goodput.sum() / (bucket_duration) / gpu_count
 
     plt.clf()
     ax = plt.gca()
@@ -108,77 +55,94 @@ def process(args):
     plt.title("GPU utilization and goodput")
     plt.xlabel("Time (minutes)")
     plt.ylabel("Utilization (%)")
-    plt.savefig("%s/%s.pdf" % (outputdir, "utilization"))
+    plt.savefig("%s/%s.pdf" % (args.outputdir, "utilization"))
+
+
+def plot_action_duration_timeseries(args, df):
+    df["non_exec_duration"] = (df.controller_action_duration - df.worker_exec_duration) / 1000000.0
+
+    grouped = df.groupby("t_sec")
+    ts = percentiles(grouped, grouped.non_exec_duration)
 
     plt.clf()
     ax = plt.gca()
-    ts.plot(kind='line',y='non_exec_duration_max',ax=ax, label="Max")
-    ts.plot(kind='line',y='non_exec_duration_mean',ax=ax, label="Mean")
+
+    plot_percentiles(ts, ax)
+
     plt.title("Action RTT excluding exec time")
     plt.xlabel("Time (minutes)")
     plt.ylabel("RTT (ms)")
-    plt.savefig("%s/%s.pdf" % (outputdir, "action_rtt"))
+    plt.savefig("%s/%s.pdf" % (args.outputdir, "action_rtt"))
+
+def plot_clocks(args, df):
+
+    df["clock_delta"] = df.worker_gpu_clock - df.expected_gpu_clock
+
+    grouped = df.groupby("t_sec")
+    ts1 = percentiles(grouped, grouped.worker_gpu_clock)
+    ts2 = percentiles(grouped, grouped.clock_delta)
 
     plt.clf()
     ax = plt.gca()
     fig, axs = plt.subplots(2)
     fig.suptitle("GPU clock speed")
-    ts.plot(kind='line',y='min_clock', ax=axs[0], label="Min")
-    ts.plot(kind='line',y='mean_clock', ax=axs[0], label="Mean")
-    ts.plot(kind='line',y='max_clock', ax=axs[0], label="Max")
+
+    plot_percentiles(ts1, axs[0])
+
     axs[0].set(xlabel="", ylabel="Clock Speed (MHz)")
     #axs[0].set_ylim(ymin=0)
-    ts.plot(kind='line',y='min_clock_delta', ax=axs[1], label="Down")
-    ts.plot(kind='line',y='mean_clock_delta', ax=axs[1], label="Mean")
-    ts.plot(kind='line',y='p99_clock_delta', ax=axs[1], label="p99")
-    ts.plot(kind='line',y='max_clock_delta', ax=axs[1], label="Up")
+
+    plot_percentiles(ts2, axs[1])
+
     axs[1].set(xlabel="Time (minutes)", ylabel="Clock Delta (MHz)")
-    axs[1].set_ylim(ymin=0)
-    plt.savefig("%s/%s.pdf" % (outputdir, "clock"))
+    plt.savefig("%s/%s.pdf" % (args.outputdir, "clock"))
+
+def plot_execution_time_predictions(args, df):
+
+    # Prediction errors
+    df["exec_error"] = df.expected_exec_duration - df.worker_exec_duration
+    df["exec_error_relative"] = 100 * df.exec_error / df.worker_exec_duration
+
+    grouped = df.groupby("t_sec")
+    ts1 = percentiles(grouped, grouped.exec_error)
+    ts2 = percentiles(grouped, grouped.exec_error_relative)
 
     plt.clf()
     ax = plt.gca()
-    fig, axs = plt.subplots(4)
-    fig.suptitle("Execution Time Prediction Error")
-    ts.plot(kind='line',y='max_overpredict_relative', ax=axs[0], label="Overpredict")
-    ts.plot(kind='line',y='max_underpredict_relative', ax=axs[0], label="Underpredict")
-    axs[0].set(xlabel="", ylabel="Max Error (%)")
-    axs[0].set_ylim(ymin=0)
-    ts.plot(kind='line',y='max_overpredict', ax=axs[1], label="Overpredict")
-    ts.plot(kind='line',y='max_underpredict', ax=axs[1], label="Underpredict")
-    axs[1].set(xlabel="Time (minutes)", ylabel="Max Error (ms)")
-    axs[1].set_ylim(ymin=0)
-    ts.plot(kind='line',y='mean_error_relative', ax=axs[2], label="Mean")
-    ts.plot(kind='line',y='p99_error_relative', ax=axs[2], label="P99")
+    fig, axs = plt.subplots(3)
+    fig.suptitle("Execution Time Error (Predicted - Actual)")
+    plot_percentiles(ts1, axs[0])
+    axs[0].set(xlabel="", ylabel="Error (ms)")
+    plot_percentiles(ts2, axs[1])
+    axs[1].set(xlabel="Time (minutes)", ylabel="Error (%)")
+    plot_percentiles(ts2, axs[2])
     axs[2].set(xlabel="Time (minutes)", ylabel="Error (%)")
-    axs[2].set_ylim(ymin=0)
-    ts.plot(kind='line',y='mean_error', ax=axs[3], label="Mean")
-    ts.plot(kind='line',y='p99_error', ax=axs[3], label="P99")
-    axs[3].set(xlabel="Time (minutes)", ylabel="Error (ms)")
-    axs[3].set_ylim(ymin=0)
-    plt.savefig("%s/%s.pdf" % (outputdir, "prediction_error"))
+    axs[2].set_ylim(ymin=-5, ymax=5)
+    plt.savefig("%s/%s.pdf" % (args.outputdir, "prediction_error"))
+
+def plot_completion_time_predictions(args, df):
+
+    df["completion_error"] = df.expected_exec_complete - df.worker_exec_complete
+    df["completion_error_relative"] = 100 * df.completion_error / df.worker_exec_complete
+
+    grouped = df.groupby("t_sec")
+    ts1 = percentiles(grouped, grouped.completion_error)
+    ts2 = percentiles(grouped, grouped.completion_error_relative)
 
     plt.clf()
     ax = plt.gca()
-    fig, axs = plt.subplots(4)
-    fig.suptitle("Completion Time Prediction Error")
-    ts.plot(kind='line',y='max_completion_overpredict_relative', ax=axs[0], label="Overpredict")
-    ts.plot(kind='line',y='max_completion_underpredict_relative', ax=axs[0], label="Underpredict")
-    axs[0].set(xlabel="", ylabel="Max Error (%)")
-    axs[0].set_ylim(ymin=0)
-    ts.plot(kind='line',y='max_completion_overpredict', ax=axs[1], label="Overpredict")
-    ts.plot(kind='line',y='max_completion_underpredict', ax=axs[1], label="Underpredict")
-    axs[1].set(xlabel="Time (minutes)", ylabel="Max Error (ms)")
-    axs[1].set_ylim(ymin=0)
-    ts.plot(kind='line',y='mean_completion_error_relative', ax=axs[2], label="Mean")
-    ts.plot(kind='line',y='p99_completion_error_relative', ax=axs[2], label="P99")
+    fig, axs = plt.subplots(3)
+    fig.suptitle("Completion Time Error (Predicted - Actual)")
+    plot_percentiles(ts1, axs[0])
+    axs[0].set(xlabel="", ylabel="Error (ms)")
+    plot_percentiles(ts2, axs[1])
+    axs[1].set(xlabel="Time (minutes)", ylabel="Error (%)")
+    plot_percentiles(ts2, axs[2])
     axs[2].set(xlabel="Time (minutes)", ylabel="Error (%)")
-    axs[2].set_ylim(ymin=0)
-    ts.plot(kind='line',y='mean_completion_error', ax=axs[3], label="Mean")
-    ts.plot(kind='line',y='p99_completion_error', ax=axs[3], label="P99")
-    axs[3].set(xlabel="Time (minutes)", ylabel="Error (ms)")
-    axs[3].set_ylim(ymin=0)
-    plt.savefig("%s/%s.pdf" % (outputdir, "completion_error"))
+    axs[2].set_ylim(ymin=-5, ymax=5)
+    plt.savefig("%s/%s.pdf" % (args.outputdir, "completion_error"))
+
+def plot_throughput_batchsize_scatter(args, df):
 
     duration = (df["t"].max() - df["t"].min()) / 1000000000
 
@@ -195,8 +159,9 @@ def process(args):
     plt.title("Model throughput vs. average batch size")
     plt.ylabel("Model throughput")
     plt.xlabel("Average batch size")
-    plt.savefig("%s/%s.pdf" % (outputdir, "throughput_batchsize_scatter"))
+    plt.savefig("%s/%s.pdf" % (args.outputdir, "throughput_batchsize_scatter"))
 
+def plot_throughput_batchsize_scatter_windowed(args, df):
 
     grouped = df.groupby(["t_sec", "model_id"])
 
@@ -207,11 +172,44 @@ def process(args):
 
     plt.clf()
     ax = plt.gca()
-    windowed_data.plot(kind='scatter',x='batchsize_mean', y='throughput',ax=ax, s=.1)
+    plt.hist2d(windowed_data.batchsize_mean, windowed_data.throughput, weights=windowed_data.batchsize_mean, bins=100, cmap='Blues')
+    # windowed_data.plot(kind='scatter',x='batchsize_mean', y='throughput',ax=ax, s=.1)
+    # sns.kdeplot(windowed_data.batchsize_mean, windowed_data.throughput, cmap="Reds", shade=True)
     plt.title("Model throughput vs. average batch size, per model, per 1sec window")
     plt.ylabel("Model throughput")
     plt.xlabel("Average batch size")
-    plt.savefig("%s/%s.pdf" % (outputdir, "throughput_batchsize_scatter_windowed"))
+    plt.savefig("%s/%s.pdf" % (args.outputdir, "throughput_batchsize_scatter_windowed"))
+
+
+
+def process(args):
+    outputdir = args.outputdir
+
+    # Read raw data
+    print("Loading %s" % args.inputfile)
+    df = pd.read_csv(args.inputfile, sep="\t", header=0)
+    print("Loaded %d rows" % (len(df)))
+
+    # Drop NaN values which come from incomplete final row output
+    df = df.dropna() 
+
+    # Drop error actions
+    df = df[df.status == 0]
+
+    # Add a bucket column per second and minute
+    df["t_sec"] = ((df.t - min(df.t)) / 1000000000).astype("int64")
+    df["t_min"] = ((df.t - min(df.t)) / 60000000000).astype("int64")
+
+    print("Plotting")
+
+    plot_utilization_and_goodput_timeseries(args, df)
+    plot_action_duration_timeseries(args, df)
+    plot_clocks(args, df)
+    plot_execution_time_predictions(args, df)
+    plot_completion_time_predictions(args, df)
+    plot_throughput_batchsize_scatter(args, df)
+    plot_throughput_batchsize_scatter_windowed(args, df)
+
 
 
 
