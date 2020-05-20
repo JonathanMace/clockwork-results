@@ -59,26 +59,84 @@ def plot_utilization_and_goodput_timeseries(args, df):
 
 
 def plot_action_duration_timeseries(args, df):
-    df["non_exec_duration"] = (df.controller_action_duration - df.worker_exec_duration) / 1000000.0
+    # Only plot successful infer actions
+    df = df[df.status == 0]
+    df = df[df.action_type == 2]
 
-    grouped = df.groupby("t_min")
-    ts = percentiles(grouped, grouped.non_exec_duration)
+    df["worker_duration"] = (df.worker_result_sent - df.worker_action_received) / 1000000.0
+    df["controller_duration"] = (df.controller_action_duration - df.worker_exec_duration) / 1000000.0
+
+    df["worker_non_exec_duration"] = (df.worker_duration - df.worker_exec_duration) / 1000000.0
+    df["worker_pre_output"] = (df.worker_copy_output_complete - df.worker_exec_complete) / 1000000.0
+    df["worker_pre_completion"] = (df.worker_result_sent - df.worker_copy_output_complete) / 1000000.0
+    df["pre_exec"] = (df.worker_exec_complete - df.worker_exec_duration - df.worker_action_received) / 1000000.0
+
+    df["network_send"] = (df.worker_action_received) / 1000000.0
+    df["network_receive"] = (df.controller_result_enqueue - df.worker_result_sent) / 1000000.0
+    df["network_duration"] = df.network_send + df.network_receive
+
+
+    df["result_queue"] = (df.controller_action_duration - df.controller_result_enqueue) / 1000000.0
+
+
+
+    grouped = df.groupby("bucket")
+    preexec = percentiles(grouped, grouped.pre_exec)
+    preoutput = percentiles(grouped, grouped.worker_pre_output)
+    preresult = percentiles(grouped, grouped.worker_pre_completion)
+
+    network = percentiles(grouped, grouped.network_duration)
+    netsend = percentiles(grouped, grouped.network_send)
+    netrcv = percentiles(grouped, grouped.network_receive)
+
+    resultqueue = percentiles(grouped, grouped.result_queue)
+
+    worker = percentiles(grouped, grouped.worker_duration)
+    controller = percentiles(grouped, grouped.controller_duration)
+
 
     plt.clf()
     ax = plt.gca()
+    fig, axs = plt.subplots(9, figsize=(15,15))
+    fig.suptitle("Where is the time spent? (ms)")
 
-    plot_percentiles(ts, ax)
+    plot_percentiles(netsend, axs[0])
+    axs[0].set(xlabel="", ylabel="Network Send")
 
-    plt.title("Action RTT excluding exec time")
-    plt.xlabel("Time (minutes)")
-    plt.ylabel("RTT (ms)")
+    plot_percentiles(preexec, axs[1])
+    axs[1].set(xlabel="", ylabel="Worker Pre-Execute")
+
+    plot_percentiles(preoutput, axs[2])
+    axs[2].set(xlabel="", ylabel="Worker Pre-Output")
+
+    plot_percentiles(preresult, axs[3])
+    axs[3].set(xlabel="", ylabel="Worker Pre-Completion")
+
+    plot_percentiles(netrcv, axs[4])
+    axs[4].set(xlabel="", ylabel="Network Receive")
+
+    plot_percentiles(resultqueue, axs[5])
+    axs[5].set(xlabel="", ylabel="Result Queue")
+
+    plot_percentiles(network, axs[6])
+    axs[6].set(xlabel="", ylabel="Network")
+
+    plot_percentiles(worker, axs[7])
+    axs[7].set(xlabel="", ylabel="Worker")
+
+    plot_percentiles(controller, axs[8])
+    axs[8].set(xlabel="", ylabel="Controller")
+
     plt.savefig("%s/%s.pdf" % (args.outputdir, "action_rtt"))
+
+
+
 
 def plot_clocks(args, df):
 
     df["clock_delta"] = df.worker_gpu_clock - df.expected_gpu_clock
 
-    grouped = df.groupby("t_min")
+    grouped = df.groupby("bucket")
     ts1 = percentiles(grouped, grouped.worker_gpu_clock)
     ts2 = percentiles(grouped, grouped.clock_delta)
 
@@ -100,46 +158,52 @@ def plot_clocks(args, df):
 def plot_execution_time_predictions(args, df):
 
     # Prediction errors
-    df["exec_error"] = df.expected_exec_duration - df.worker_exec_duration
-    df["exec_error_relative"] = 100 * df.exec_error / df.worker_exec_duration
+    df["exec_error"] = (df.expected_exec_duration - df.worker_exec_duration) / 1000000
+    df["exec_error_relative"] = 100 * (df.expected_exec_duration - df.worker_exec_duration) / df.worker_exec_duration
 
-    grouped = df.groupby("t_min")
+    grouped = df.groupby("bucket")
     ts1 = percentiles(grouped, grouped.exec_error)
     ts2 = percentiles(grouped, grouped.exec_error_relative)
 
     plt.clf()
     ax = plt.gca()
-    fig, axs = plt.subplots(3)
+    fig, axs = plt.subplots(4)
     fig.suptitle("Execution Time Error (Predicted - Actual)")
     plot_percentiles(ts1, axs[0])
     axs[0].set(xlabel="", ylabel="Error (ms)")
-    plot_percentiles(ts2, axs[1])
-    axs[1].set(xlabel="Time (minutes)", ylabel="Error (%)")
+    plot_percentiles(ts1, axs[1])
+    axs[1].set(xlabel="", ylabel="Error (ms)")
+    axs[1].set_ylim(ymin=-5, ymax=5)
     plot_percentiles(ts2, axs[2])
     axs[2].set(xlabel="Time (minutes)", ylabel="Error (%)")
-    axs[2].set_ylim(ymin=-5, ymax=5)
+    plot_percentiles(ts2, axs[3])
+    axs[3].set(xlabel="Time (minutes)", ylabel="Error (%)")
+    axs[3].set_ylim(ymin=-5, ymax=5)
     plt.savefig("%s/%s.pdf" % (args.outputdir, "prediction_error"))
 
 def plot_completion_time_predictions(args, df):
 
-    df["completion_error"] = df.expected_exec_complete - df.worker_exec_complete
-    df["completion_error_relative"] = 100 * df.completion_error / df.worker_exec_complete
+    df["completion_error"] = (df.expected_exec_complete - df.worker_exec_complete) / 1000000
+    df["completion_error_relative"] = 100 * (df.expected_exec_complete - df.worker_exec_complete) / df.worker_exec_complete
 
-    grouped = df.groupby("t_min")
+    grouped = df.groupby("bucket")
     ts1 = percentiles(grouped, grouped.completion_error)
     ts2 = percentiles(grouped, grouped.completion_error_relative)
 
     plt.clf()
     ax = plt.gca()
-    fig, axs = plt.subplots(3)
+    fig, axs = plt.subplots(4)
     fig.suptitle("Completion Time Error (Predicted - Actual)")
     plot_percentiles(ts1, axs[0])
     axs[0].set(xlabel="", ylabel="Error (ms)")
-    plot_percentiles(ts2, axs[1])
-    axs[1].set(xlabel="Time (minutes)", ylabel="Error (%)")
+    plot_percentiles(ts1, axs[1])
+    axs[1].set(xlabel="", ylabel="Error (ms)")
+    axs[1].set_ylim(ymin=-5, ymax=5)
     plot_percentiles(ts2, axs[2])
     axs[2].set(xlabel="Time (minutes)", ylabel="Error (%)")
-    axs[2].set_ylim(ymin=-5, ymax=5)
+    plot_percentiles(ts2, axs[3])
+    axs[3].set(xlabel="Time (minutes)", ylabel="Error (%)")
+    axs[3].set_ylim(ymin=-5, ymax=5)
     plt.savefig("%s/%s.pdf" % (args.outputdir, "completion_error"))
 
 def plot_throughput_batchsize_scatter(args, df):
@@ -172,8 +236,8 @@ def plot_throughput_batchsize_scatter_windowed(args, df):
 
     plt.clf()
     ax = plt.gca()
-    plt.hist2d(windowed_data.batchsize_mean, windowed_data.throughput, weights=windowed_data.batchsize_mean, bins=100, cmap='Blues')
-    # windowed_data.plot(kind='scatter',x='batchsize_mean', y='throughput',ax=ax, s=.1)
+    # plt.hist2d(windowed_data.batchsize_mean, windowed_data.throughput, weights=windowed_data.batchsize_mean, bins=100, cmap='Blues')
+    windowed_data.plot(kind='scatter',x='batchsize_mean', y='throughput',ax=ax, s=.1)
     # sns.kdeplot(windowed_data.batchsize_mean, windowed_data.throughput, cmap="Reds", shade=True)
     plt.title("Model throughput vs. average batch size, per model, per 1sec window")
     plt.ylabel("Model throughput")
@@ -199,6 +263,13 @@ def process(args):
     # Add a bucket column per second and minute
     df["t_sec"] = ((df.t - min(df.t)) / 1000000000).astype("int64")
     df["t_min"] = ((df.t - min(df.t)) / 60000000000).astype("int64")
+
+    total_duration = df.t.max() - df.t.min()
+    num_buckets = 100
+    bucket_size = total_duration / num_buckets
+
+    # Bucket scales to minutes
+    df["bucket"] = (((df.t - df.t.min()) / bucket_size).astype("int64") * bucket_size) / 60000000000
 
     print("Plotting")
 
