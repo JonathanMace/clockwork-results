@@ -339,6 +339,64 @@ def plot_throughput_batchsize_scatter_windowed(args, df):
     plt.xlabel("Average batch size")
     plt.savefig("%s/%s.pdf" % (args.outputdir, "throughput_batchsize_scatter_windowed"))
 
+def plot_infer_loadweights_scatter_windowed(args, df):
+
+    df["is_load"] = df.action_type == 1
+    df["is_infer"] = df.action_type == 2
+    df["is_evict"] = df.action_type == 3
+
+    grouped = df.groupby(["t_sec", "model_id"])
+
+    windowed_data = grouped.count()[[]]
+    windowed_data["is_load"] = grouped.is_load.sum()
+    windowed_data["is_infer"] = grouped.is_infer.sum()
+    windowed_data = windowed_data.reset_index()
+
+    plt.clf()
+    ax = plt.gca()
+    # plt.hist2d(windowed_data.batchsize_mean, windowed_data.throughput, weights=windowed_data.batchsize_mean, bins=100, cmap='Blues')
+    windowed_data.plot(kind='scatter',x='is_infer', y='is_load',ax=ax, s=.1)
+    # sns.kdeplot(windowed_data.batchsize_mean, windowed_data.throughput, cmap="Reds", shade=True)
+    plt.title("Loads and Infers for each model over 1-second windows")
+    plt.ylabel("Loads")
+    plt.xlabel("Infers")
+    plt.savefig("%s/%s.pdf" % (args.outputdir, "loads_vs_infers"))
+
+
+def plot_time_since_load(args, df):
+
+    df["is_load"] = df.action_type == 1
+    df["is_infer"] = df.action_type == 2
+    df["is_evict"] = df.action_type == 3
+
+    grouping = ["model_id", "worker_id", "gpu_id"]
+    df["load_iteration"] = df.groupby(grouping)["is_load"].cumsum()
+    df['time_since_last_load'] = df.groupby(grouping + ["load_iteration"])['t'].diff()
+    df.loc[:, 'time_since_last_load'] = df.groupby(grouping + ["load_iteration"])['time_since_last_load'].cumsum().fillna(0)
+    df.loc[(df.action_type == 1), "time_since_last_load"] = df[df.action_type == 1].groupby(grouping)['t'].diff().fillna(0)
+
+
+    grouping = ["model_id", "worker_id", "gpu_id"]
+    df["evict_iteration"] = df.groupby(grouping)["is_evict"].cumsum()
+    df['time_since_last_evict'] = df.groupby(grouping + ["evict_iteration"])['t'].diff()
+    df.loc[:, 'time_since_last_evict'] = df.groupby(grouping + ["evict_iteration"])['time_since_last_evict'].cumsum().fillna(0)
+    df.loc[(df.action_type == 3), "time_since_last_evict"] = df[df.action_type == 3].groupby(grouping)['t'].diff().fillna(0)
+
+    grouped = df[df.action_type == 2].groupby(grouping + ["load_iteration"])
+
+    ts = grouped.count()[[]]
+    ts["work"] = grouped.worker_exec_duration.sum()
+    ts["duration"] = grouped.time_since_last_load.max()
+
+    plt.clf()
+    ax = plt.gca()
+    ts.plot(kind='scatter',x='duration', y='work',ax=ax)
+    plt.title("LoadWeights Duration vs. Work Done")
+    plt.xlabel("Duration")
+    plt.ylabel("Work")
+    plt.savefig("%s/%s.pdf" % (outputdir, "work_vs_loadweights"))
+
+
 
 
 def process(args):
@@ -376,6 +434,7 @@ def process(args):
     plot_loadweights_completion_time_predictions(args, df)
     plot_throughput_batchsize_scatter(args, df)
     plot_throughput_batchsize_scatter_windowed(args, df)
+    plot_infer_loadweights_scatter_windowed(args, df)
 
 
 
