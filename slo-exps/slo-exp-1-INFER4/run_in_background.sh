@@ -1,6 +1,7 @@
 #!/usr/bin/bash
 
-EXP_DIR="/home/arpanbg/dev/my/clockwork-results/slo-exps/slo-exp-1b"
+SCRIPTPATH="$( cd "$(dirname "$0")" ; pwd -P )"
+EXP_DIR="${SCRIPTPATH}/"
 timestamp=`date "+%Y-%m-%d-%H-%M-%S"`
 logdir="${EXP_DIR}/logs/${timestamp}"
 if [ $# -gt 0 ]

@@ -10,7 +10,8 @@ if [[ $? -ne 0 ]] ; then
     exit 1
 fi
 
-EXP_DIR="/home/arpanbg/dev/my/clockwork-results/slo-exps/slo-exp-1b"
+SCRIPTPATH="$( cd "$(dirname "$0")" ; pwd -P )"
+EXP_DIR="${SCRIPTPATH}/"
 timestamp=`date "+%Y-%m-%d-%H-%M-%S"`
 logdir="${EXP_DIR}/logs/${timestamp}"
 if [ $# -gt 0 ]
@@ -31,7 +32,7 @@ echo "The experiment log directory is ${logdir}"
 
 ################################################################################
 
-declare -a dists=("poisson" "fixed-rate")
+declare -a dists=("poisson")
 declare -a rates=(200 400 800 1600)
 declare -a num_models_vals=(4 16)
 
@@ -67,8 +68,8 @@ do
 			WORKER_PID=$(ssh -o StrictHostKeyChecking=no -l ${username} ${worker} "${remote_cmd}")
 			echo "Worker process's PID ${WORKER_PID}"
 
-			echo "Sleeping 10s"
-			sleep 10s
+			echo "Sleeping 5s"
+			sleep 5s
 
 			echo "Start Clockwork controller remotely on host ${controller}"
 			logfile="${logdir}/file=controller_${config}.log"
@@ -76,8 +77,8 @@ do
 			CONTROLLER_PID=$(ssh -o StrictHostKeyChecking=no -l ${username} ${controller} "${remote_cmd}")
 			echo "Controller process's PID ${CONTROLLER_PID}"
 
-			echo "Sleeping 10s"
-			sleep 10s
+			echo "Sleeping 5s"
+			sleep 5s
 			
 			echo "Starting Clockwork poisson-open-loop client locally"
 			logfile="${logdir}/file=client_${config}.log"
@@ -106,8 +107,8 @@ do
 			remote_cmd="kill -9 ${WORKER_PID}"
 			ssh -o StrictHostKeyChecking=no -l ${username} ${worker} "${remote_cmd}"
 
-			echo "Sleeping 10s"
-			sleep 10s
+			echo "Sleeping 5s"
+			sleep 5s
 
 		done
 
