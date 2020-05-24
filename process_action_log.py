@@ -434,7 +434,7 @@ def process(args):
     plot_loadweights_completion_time_predictions(args, df)
     plot_throughput_batchsize_scatter(args, df)
     plot_throughput_batchsize_scatter_windowed(args, df)
-    plot_infer_loadweights_scatter_windowed(args, df)
+    # plot_infer_loadweights_scatter_windowed(args, df)
 
 
 
