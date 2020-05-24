@@ -57,9 +57,20 @@ def plot_throughput_hist(dfs, slos):
     # plt.xlabel("Throughput (r/s)")
     # plt.ylabel("Success (%)")
     # plt.xscale("log")
+    plt.savefig("%s/%s.pdf" % (outputdir, "goodput"))
+
+    plt.clf()
+    ax = plt.gca()
+    # df.slo_factor.plot(kind='hist',ax=ax)
+    # ts.plot(kind='bar', y="throughput", ax=ax)
+    histdata.plot(kind='bar', x="slo", y="throughput", ax=ax)
+    # plt.title("Model Throughput vs. Goodput over 1-minute intervals")
+    # plt.xlabel("Throughput (r/s)")
+    # plt.ylabel("Success (%)")
+    # plt.xscale("log")
     plt.savefig("%s/%s.pdf" % (outputdir, "throughput"))
 
-    histdata.to_csv("%s/%s.tsv" % (outputdir, "throughput_data"), sep="\t", index=False)
+    histdata.to_csv("%s/%s.tsv" % (outputdir, "goodput_data"), sep="\t", index=False)
 
 
 
