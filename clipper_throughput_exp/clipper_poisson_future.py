@@ -1,3 +1,4 @@
+#https://github.com/ross/requests-futures
 import argparse
 import os
 from datetime import datetime
@@ -22,7 +23,6 @@ args = parser.parse_args()
 default_string = '"default":true'
 
 class ElapsedFuturesSession(FuturesSession):
-
     def request(self, method, url, hooks=None, *args, **kwargs):
         return super(ElapsedFuturesSession, self) \
             .request(method, url, *args, **kwargs)
@@ -32,13 +32,17 @@ callbacks = []
 def get_callback():
     global total_time
     global callbacks
-    while total_time < args.duration:
-        while len(callbacks) > 0 and total_time < args.duration:
+    while True:
+        while len(callbacks) > 0:
             response = callbacks[0].result()
-            if default_string in response.text:
-                print("inf")
+            if total_time < args.duration:
+                if default_string in response.text:
+                    print("inf", end =" ")
+                else:
+                    print("success", end =" ")
             else:
-                print("success")
+                print("time out", end = " ")
+            print(response.text)
             callbacks.pop(0)
 
 
@@ -54,16 +58,20 @@ experiment_start = datetime.now()
 p_start = datetime.now()
 t = Thread(target=get_callback)
 t.start()
+sent = 0
 while True:
     time_elapsed = (datetime.now() - p_start).total_seconds() * 1.0
     total_time = (datetime.now() - experiment_start).total_seconds() * 1.0
     if (total_time >= args.duration):
+        print("requests sent", sent)
         break
     if(time_elapsed >= poisson_trace[i]):
         req = session.post(args.url, headers=headers, data=req_json)
+        sent += 1
         callbacks.append(req)
         p_start = datetime.now()
         i += 1
         if (i == rate):
             i = 0
 
+t.join()

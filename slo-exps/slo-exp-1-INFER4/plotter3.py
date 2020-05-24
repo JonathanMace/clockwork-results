@@ -1,0 +1,159 @@
+import matplotlib.pyplot as plt
+import argparse
+import os
+
+expdir = os.path.dirname(os.path.realpath(__file__))
+graphdir = expdir + "/graphs/"
+if not os.path.exists(graphdir): os.makedirs(graphdir)
+
+parser = argparse.ArgumentParser()
+parser.add_argument('-l', '--logdir', help='Path to the log files', \
+	type=str, required=True, dest='logdir')
+args = parser.parse_args()
+experiment_key = args.logdir.split("/")[-2]
+
+exp_name = "slo-exp-1"
+model_name = "Resnet50-v2"
+distributions = ["poisson"] # ,"fixed-rate"]
+rates = [200, 400, 800, 1600]
+num_models_vals = [4, 16]
+
+def get_lines_from_file(filename):
+	try:
+		with open(filename) as f:
+			lines = f.readlines()
+			return [x.strip() for x in lines]
+	except:
+		print("Reading " + filename + " failed")
+		exit()
+
+def get_params(line):
+	try:
+		tokens = line.split()
+		timestamp = int(tokens[0])
+		request_id = int(tokens[1])
+		result = int(tokens[2])
+		user_id = int(tokens[3])
+		model_id = int(tokens[4])
+		slo_factor = float(tokens[5])
+		latency = int(tokens[6]) / 1000000.0 # convert from ns to ms
+		deadline = int(tokens[7]) / 1000000.0 # convert from ns to ms
+		deadline_met = int(tokens[8])
+	except Exception as e:
+		raise e
+	return [	timestamp, request_id, result, user_id, model_id, slo_factor, \
+		latency, deadline, deadline_met	]
+
+def get_concurrency(num_bg):
+	if num_bg == 0: return 1
+	else: return 64 / num_bg
+	
+def get_slo_violation_rates(distribution, num_models, rate):
+	# Parse controller request_telemetry to get the data
+	config = "dist=" + distribution + "_rate=" + str(rate) + "_num-models=" + str(num_models)
+	logfile = args.logdir + "/file=controller_" + config + "_request.csv"
+	lines = get_lines_from_file(logfile)
+
+	min_ts = -1
+	for line in lines[1:-1]:
+		try: [timestamp, request_id, result, user_id, model_id, slo_factor, latency, deadline, deadline_met] = get_params(line)
+		except Exception as e: continue
+		if min_ts == -1: min_ts = timestamp
+		else: min_ts = min(min_ts, timestamp)
+	
+	slo_tracker = []
+	slo_tracker_ts = []
+	X = []
+	Y = []
+	for line in lines[1:-1]:
+		try: [timestamp, request_id, result, user_id, model_id, slo_factor, latency, deadline, deadline_met] = get_params(line)
+		except Exception as e: continue
+		slo_tracker.append(deadline_met)
+		slo_tracker_ts.append(timestamp - min_ts)
+		#if len(slo_tracker) == 1000:
+		if len(slo_tracker) > 1:
+			duration = max(slo_tracker_ts) - min(slo_tracker_ts)
+			if (duration > 4000000000): # 1s
+				X.append(timestamp - min_ts)
+				Y.append(slo_tracker.count(0) / float(len(slo_tracker)))
+				slo_tracker = []
+				slo_tracker_ts = []
+	
+	return [X, Y]
+
+def get_slo_change_ts_and_labels(distribution, num_models, rate):
+	# Parse controller request_telemetry to get the data
+	config = "dist=" + distribution + "_rate=" + str(rate) + "_num-models=" + str(num_models)
+	logfile = args.logdir + "/file=controller_" + config + "_request.csv"
+	lines = get_lines_from_file(logfile)
+
+	min_ts = -1
+	for line in lines[1:-1]:
+		try: [timestamp, request_id, result, user_id, model_id, slo_factor, latency, deadline, deadline_met] = get_params(line)
+		except Exception as e: continue
+		if min_ts == -1: min_ts = timestamp
+		else: min_ts = min(min_ts, timestamp)
+	
+	slo_factor_ts = {}
+	for line in lines[1:-1]:
+		try: [timestamp, request_id, result, user_id, model_id, slo_factor, latency, deadline, deadline_met] = get_params(line)
+		except Exception as e: continue
+		if user_id != 0: continue
+		if slo_factor not in slo_factor_ts: slo_factor_ts[slo_factor] = []
+		slo_factor_ts[slo_factor].append(timestamp - min_ts)
+	
+	for slo_factor in slo_factor_ts:
+		slo_factor_ts[slo_factor] = [min(slo_factor_ts[slo_factor]), max(slo_factor_ts[slo_factor])]
+	
+	Y = slo_factor_ts.keys()
+	Y.sort()
+	X = [ slo_factor_ts[y][0] for y in Y ]
+	Y = [ str(y) + "-->" for y in Y ]
+
+	return [X, Y]
+
+for distribution in distributions:
+		print("Plotting for " + str(distribution))
+
+		# Plot graphs for this experiment run/config
+		fig = plt.figure(figsize=(5, 2.5))
+		ax = fig.add_subplot(111)
+		
+		#title = distribution + " open-loop client"
+		#ax.set_title(title)
+		
+		#xlabel = "SLO factor (deadline = SLO factor x single request latency for batch size 1)"
+		plt.xlabel("SLO Multiplier")
+		
+		ax.set_ylabel('SLO Violation Rate', color="black")
+		
+		print("Plotting vertical lines")
+		[A, B] = get_slo_change_ts_and_labels(distribution, num_models_vals[0], rates[0])
+		for a in A: plt.axvline(x=a, color='black', linewidth=1, linestyle='--')
+		
+		colors = ['green', 'blue', 'orange', 'red']
+		ls = ['solid', 'dashed']
+		colors_idx = 0;
+		ls_idx = 0;
+
+		for num_models in num_models_vals:
+			for rate in rates:
+				print("Plotting for rate " + str(rate))
+				[X, Y] = get_slo_violation_rates(distribution, num_models, rate)
+				label = str(num_models) + " LS @ " + str(rate) + " rps"
+				plt.plot(X, Y, label=label, color=colors[colors_idx], linestyle=ls[ls_idx]);
+				print("Plotting for rate " + str(rate) + " done")
+				colors_idx = (colors_idx + 1) % len(colors)
+			ls_idx += 1
+		
+		ax.legend(loc="upper right", ncol=1, frameon=True, markerscale=8, fontsize=6)
+		ax.set_xlim((A[0], A[-1]))
+		plt.xticks(A, B, rotation=45, fontsize=7)
+
+		plotfile = "exp=clockwork-" + exp_name + "_num-models=_dist=" + \
+			distribution + "_ts-" + experiment_key + ".pdf"
+		print("Generating " + plotfile)
+		plt.savefig(graphdir + plotfile, bbox_inches='tight', transparent=False)
+
+plt.show()
+exit()
