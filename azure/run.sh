@@ -40,7 +40,7 @@ declare -a load_factor_opt=(1) # e.g., 0.5, 1.0, 2.0, ...
 declare -a memory_load_factor_opt=(4) # any option within {1, 2, 3, 4}
 declare -a interval_opt=(10) # typically, between 10 and 60 seconds
 declare -a trace_opt=(13) # any ID within {1, 2, ..., 13}
-declare -a randomise_opt=(0) # bool, 0 or 1
+declare -a randomise_opt=(0 1) # bool, 0 or 1
 
 # controller workload parameters
 scheduler="INFER4"
@@ -51,9 +51,14 @@ declare -a default_slo_opt=(100000000) # in ns, default is 100ms
 declare -a max_exec_opt=(25000000) # in ns, default 25ms
 declare -a max_batch_opt=(16) # any size within {1, 2, ..., 16}
 
+# since the client does not terminate on its own, we use the timeout command
+# SUFFIX may be 's' for seconds, 'm' for minutes, 'h' for hours or 'd' for days
+timeout_duration="1m"
+
 ################################################################################
 
 echo "Starting experiment"
+echo ""
 
 config=0
 
@@ -79,8 +84,19 @@ for default_slo in "${default_slo_opt[@]}"; do
 for max_exec in "${max_exec_opt[@]}"; do
 for max_batch in "${max_batch_opt[@]}"; do
 
+config=$(( ${config} + 1 ))
+
 echo ""
-echo "Starting experiment run"
+echo "Starting experiment run ${config}"
+
+client_args="${workload_multiplier} ${use_all_models} ${load_factor} ${memory_load_factor} ${interval} ${trace} ${randomise}"
+controller_args="${generate_inputs} ${max_gpus} ${schedule_ahead} ${default_slo} ${max_exec} ${max_batch}"
+
+echo ""
+echo "Config ${config} client arguments: ${client_args}"
+echo "Config ${config} controller arguments: ${controller_args}"
+
+echo ""
 echo "workload_multiplier = ${workload_multiplier}"
 echo "use_all_models = ${use_all_models}"
 echo "max_batch = ${max_batch}"
@@ -94,13 +110,8 @@ echo "schedule_ahead = ${schedule_ahead}"
 echo "default_slo = ${default_slo}"
 echo "max_exec = ${max_exec}"
 echo "max_batch = ${max_batch}"
+
 echo ""
-
-config=$(( ${config} + 1 ))
-
-client_args="${workload_multiplier} ${use_all_models} ${load_factor} ${memory_load_factor} ${interval} ${trace} ${randomise}"
-controller_args="${generate_inputs} ${max_gpus} ${schedule_ahead} ${default_slo} ${max_exec} ${max_batch}"
-
 worker_pids=()
 for worker in "${workers[@]}"
 do
@@ -116,6 +127,7 @@ done
 echo "Sleeping 5s"
 sleep 5s
 
+echo ""
 echo "Start Clockwork controller remotely on host ${controller}"
 logfile="${logdir}/file=controller_${config}.log"
 remote_cmd="nohup ${CLOCKWORK_BUILD}/controller ${scheduler} ${worker_ports} ${controller_args} > ${logfile} 2>&1 < /dev/null & echo \$!"
@@ -126,24 +138,28 @@ echo "Controller process's PID ${CONTROLLER_PID}"
 echo "Sleeping 5s"
 sleep 5s
 
+echo ""
 echo "Starting Clockwork poisson-open-loop client locally"
 logfile="${logdir}/file=client_${config}.log"
-${CLOCKWORK_BUILD}/client ${controller}:12346 ${workload_name} ${client_args} > ${logfile} 2>&1 &
+timeout ${timeout_duration} ${CLOCKWORK_BUILD}/client ${controller}:12346 ${workload_name} ${client_args} > ${logfile} 2>&1 &
 CLIENT_PID=$!
 echo "Client process's PID ${CLIENT_PID}" 
 echo "Waiting for the Client process to finish"
 wait ${CLIENT_PID}
 
+echo ""
 echo "Copying controller's request telemetry file to ${logdir}"
 telemetryfile="${logdir}/file=controller_${config}_request.csv"
 default_telemetryfile="/local/clockwork_request_log.tsv"
 remote_cmd="cp /local/clockwork_request_log.tsv ${telemetryfile}"
 $(scp ${username}@${controller}:${default_telemetryfile} ${telemetryfile})
 
+echo ""
 echo "Stop Clockwork controller on host ${controller}"
 remote_cmd="kill -2 ${CONTROLLER_PID}"
 ssh -o StrictHostKeyChecking=no -l ${username} ${controller} "${remote_cmd}"
 
+echo ""
 echo "Stop Clockwork workers on hosts ${workers[@]}"
 len1=${#workers[@]}
 len2=${#worker_pids[@]}
@@ -158,7 +174,7 @@ done
 
 echo "Sleeping 5s"
 sleep 5s
-
+echo ""
 
 
 
