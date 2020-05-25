@@ -22,7 +22,7 @@ fi
 mkdir -p ${logdir}
 
 username="arpanbg"
-declare -a workers=("volta10") #("volta04" "volta06" "volta07" "volta08" "volta11" "volta12")
+declare -a workers=("volta04" "volta06" "volta07" "volta08" "volta11" "volta12")
 controller="brain05"
 
 exp_name="azure-exp-1"
@@ -33,27 +33,27 @@ echo "The experiment log directory is ${logdir}"
 ################################################################################
 
 # client workload parameters
-workload_name="azure"
-declare -a workload_multiplier_opt=("1.25") # aka num_workers, e.g., 1.25, 8, ...
+workload="azure"
+declare -a num_workers_opt=("12") # aka num_workers, e.g., 1.25, 8, ...
 declare -a use_all_models_opt=(1) # bool, 0 or 1
-declare -a load_factor_opt=(1) # e.g., 0.5, 1.0, 2.0, ...
+declare -a load_factor_opt=("0.5" "1" "2" "5") # e.g., 0.5, 1.0, 2.0, ...
 declare -a memory_load_factor_opt=(4) # any option within {1, 2, 3, 4}
 declare -a interval_opt=(10) # typically, between 10 and 60 seconds
-declare -a trace_opt=(13) # any ID within {1, 2, ..., 13}
-declare -a randomise_opt=(0 1) # bool, 0 or 1
+declare -a trace_opt=(5) # any ID within {1, 2, ..., 13}
+declare -a randomise_opt=(0) # bool, 0 or 1
 
-# controller workload parameters
+# controller parameters
 scheduler="INFER4"
 declare -a generate_inputs_opt=(0) # bool, 0 or 1
-declare -a max_gpus_opt=(2) # we do not have more than 24 GPUs (12 workers)
+declare -a max_gpus_opt=(12) # we do not have more than 24 GPUs (12 workers)
 declare -a schedule_ahead_opt=(10000000) # in ns, default is 10ms
-declare -a default_slo_opt=(100000000) # in ns, default is 100ms
+declare -a default_slo_opt=(100000000 25000000) # in ns, default is 100ms
 declare -a max_exec_opt=(25000000) # in ns, default 25ms
 declare -a max_batch_opt=(16) # any size within {1, 2, ..., 16}
 
 # since the client does not terminate on its own, we use the timeout command
 # SUFFIX may be 's' for seconds, 'm' for minutes, 'h' for hours or 'd' for days
-timeout_duration="1m"
+timeout_duration="75m"
 
 ################################################################################
 
@@ -70,7 +70,7 @@ do
 done
 echo "Controller must connect to ${worker_ports}"
 
-for workload_multiplier in "${workload_multiplier_opt[@]}"; do
+for num_workers in "${num_workers_opt[@]}"; do
 for use_all_models in "${use_all_models_opt[@]}"; do
 for load_factor in "${load_factor_opt[@]}"; do
 for memory_load_factor in "${memory_load_factor_opt[@]}"; do
@@ -89,7 +89,7 @@ config=$(( ${config} + 1 ))
 echo ""
 echo "Starting experiment run ${config}"
 
-client_args="${workload_multiplier} ${use_all_models} ${load_factor} ${memory_load_factor} ${interval} ${trace} ${randomise}"
+client_args="${num_workers} ${use_all_models} ${load_factor} ${memory_load_factor} ${interval} ${trace} ${randomise}"
 controller_args="${generate_inputs} ${max_gpus} ${schedule_ahead} ${default_slo} ${max_exec} ${max_batch}"
 
 echo ""
@@ -97,7 +97,7 @@ echo "Config ${config} client arguments: ${client_args}"
 echo "Config ${config} controller arguments: ${controller_args}"
 
 echo ""
-echo "workload_multiplier = ${workload_multiplier}"
+echo "num_workers = ${num_workers}"
 echo "use_all_models = ${use_all_models}"
 echo "max_batch = ${max_batch}"
 echo "memory_load_factor = ${memory_load_factor}"
@@ -141,7 +141,7 @@ sleep 5s
 echo ""
 echo "Starting Clockwork poisson-open-loop client locally"
 logfile="${logdir}/file=client_${config}.log"
-timeout ${timeout_duration} ${CLOCKWORK_BUILD}/client ${controller}:12346 ${workload_name} ${client_args} > ${logfile} 2>&1 &
+timeout ${timeout_duration} ${CLOCKWORK_BUILD}/client ${controller}:12346 ${workload} ${client_args} > ${logfile} 2>&1 &
 CLIENT_PID=$!
 echo "Client process's PID ${CLIENT_PID}" 
 echo "Waiting for the Client process to finish"
