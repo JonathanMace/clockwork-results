@@ -22,8 +22,8 @@ fi
 mkdir -p ${logdir}
 
 username="arpanbg"
-declare -a workers=("volta04" "volta06" "volta07" "volta08" "volta11" "volta12")
-controller="brain12"
+declare -a workers=("volta10") #("volta04" "volta06" "volta07" "volta08" "volta11" "volta12")
+controller="brain05"
 
 exp_name="azure-exp-1"
 
@@ -33,8 +33,8 @@ echo "The experiment log directory is ${logdir}"
 ################################################################################
 
 # client workload parameters
-client_workload_name="azure"
-declare -a workload_multiplier_opt=(8) # aka num_workers, e.g., 1.25, 8, ...
+workload_name="azure"
+declare -a workload_multiplier_opt=("1.25") # aka num_workers, e.g., 1.25, 8, ...
 declare -a use_all_models_opt=(1) # bool, 0 or 1
 declare -a load_factor_opt=(1) # e.g., 0.5, 1.0, 2.0, ...
 declare -a memory_load_factor_opt=(4) # any option within {1, 2, 3, 4}
@@ -45,7 +45,7 @@ declare -a randomise_opt=(0) # bool, 0 or 1
 # controller workload parameters
 scheduler="INFER4"
 declare -a generate_inputs_opt=(0) # bool, 0 or 1
-declare -a max_gpus_opt=(12) # we do not have more than 24 GPUs (12 workers)
+declare -a max_gpus_opt=(2) # we do not have more than 24 GPUs (12 workers)
 declare -a schedule_ahead_opt=(10000000) # in ns, default is 10ms
 declare -a default_slo_opt=(100000000) # in ns, default is 100ms
 declare -a max_exec_opt=(25000000) # in ns, default 25ms
@@ -55,9 +55,11 @@ declare -a max_batch_opt=(16) # any size within {1, 2, ..., 16}
 
 echo "Starting experiment"
 
+config=0
+
 len=${#workers[@]}
 worker_ports="${workers[$i]}:12345"
-for (( i=1; i<${len1}; i++ ))
+for (( i=1; i<${len}; i++ ))
 do
     worker_ports="${worker_ports},${workers[$i]}:12345"
 done
@@ -65,7 +67,7 @@ echo "Controller must connect to ${worker_ports}"
 
 for workload_multiplier in "${workload_multiplier_opt[@]}"; do
 for use_all_models in "${use_all_models_opt[@]}"; do
-for max_batch in "${load_factor_opt[@]}"; do
+for load_factor in "${load_factor_opt[@]}"; do
 for memory_load_factor in "${memory_load_factor_opt[@]}"; do
 for interval in "${interval_opt[@]}"; do
 for trace in "${trace_opt[@]}"; do
@@ -92,6 +94,12 @@ echo "schedule_ahead = ${schedule_ahead}"
 echo "default_slo = ${default_slo}"
 echo "max_exec = ${max_exec}"
 echo "max_batch = ${max_batch}"
+echo ""
+
+config=$(( ${config} + 1 ))
+
+client_args="${workload_multiplier} ${use_all_models} ${load_factor} ${memory_load_factor} ${interval} ${trace} ${randomise}"
+controller_args="${generate_inputs} ${max_gpus} ${schedule_ahead} ${default_slo} ${max_exec} ${max_batch}"
 
 worker_pids=()
 for worker in "${workers[@]}"
@@ -100,9 +108,9 @@ do
 	logfile="${logdir}/file=worker-${worker}_${config}.log"
 	remote_cmd="nohup ${CLOCKWORK_BUILD}/worker > ${logfile} 2>&1 < /dev/null & echo \$!"
 	echo "Remote worker cmd: ${remote_cmd}"
-	#worker_pid=$(ssh -o StrictHostKeyChecking=no -l ${username} ${worker} "${remote_cmd}")
-	#echo "Worker process's PID ${worker_pid}"
-	#worker_pids+=(${worker_pid})
+	worker_pid=$(ssh -o StrictHostKeyChecking=no -l ${username} ${worker} "${remote_cmd}")
+	echo "Worker process's PID ${worker_pid}"
+	worker_pids+=(${worker_pid})
 done
 
 echo "Sleeping 5s"
@@ -110,46 +118,43 @@ sleep 5s
 
 echo "Start Clockwork controller remotely on host ${controller}"
 logfile="${logdir}/file=controller_${config}.log"
-remote_cmd="nohup ${CLOCKWORK_BUILD}/controller ${scheduler} ${worker_ports} ${generate_inputs} ${max_gpus} ${schedule_ahead} ${default_slo} > ${logfile} 2>&1 < /dev/null & echo \$!"
-#echo "Remote controller cmd: ${remote_cmd}"
-#CONTROLLER_PID=$(ssh -o StrictHostKeyChecking=no -l ${username} ${controller} "${remote_cmd}")
-#echo "Controller process's PID ${CONTROLLER_PID}"
+remote_cmd="nohup ${CLOCKWORK_BUILD}/controller ${scheduler} ${worker_ports} ${controller_args} > ${logfile} 2>&1 < /dev/null & echo \$!"
+echo "Remote controller cmd: ${remote_cmd}"
+CONTROLLER_PID=$(ssh -o StrictHostKeyChecking=no -l ${username} ${controller} "${remote_cmd}")
+echo "Controller process's PID ${CONTROLLER_PID}"
 
 echo "Sleeping 5s"
 sleep 5s
 
 echo "Starting Clockwork poisson-open-loop client locally"
-#logfile="${logdir}/file=client_${config}.log"
-#${CLOCKWORK_BUILD}/client ${controller}:12346 \
-#	${exp_name} ${model} ${num_models} ${dist} ${rate} \
-#	${slo_start} ${slo_end} ${slo_factor} ${slo_op} ${period} \
-#	> ${logfile} 2>&1 &
-#CLIENT_PID=$!
-#echo "Client process's PID ${CLIENT_PID}" 
+logfile="${logdir}/file=client_${config}.log"
+${CLOCKWORK_BUILD}/client ${controller}:12346 ${workload_name} ${client_args} > ${logfile} 2>&1 &
+CLIENT_PID=$!
+echo "Client process's PID ${CLIENT_PID}" 
 echo "Waiting for the Client process to finish"
 wait ${CLIENT_PID}
 
 echo "Copying controller's request telemetry file to ${logdir}"
-#telemetryfile="${logdir}/file=controller_${config}_request.csv"
-#default_telemetryfile="/local/clockwork_request_log.tsv"
-#remote_cmd="cp /local/clockwork_request_log.tsv ${telemetryfile}"
-#$(scp ${username}@${controller}:${default_telemetryfile} ${telemetryfile})
+telemetryfile="${logdir}/file=controller_${config}_request.csv"
+default_telemetryfile="/local/clockwork_request_log.tsv"
+remote_cmd="cp /local/clockwork_request_log.tsv ${telemetryfile}"
+$(scp ${username}@${controller}:${default_telemetryfile} ${telemetryfile})
 
 echo "Stop Clockwork controller on host ${controller}"
-#remote_cmd="kill -2 ${CONTROLLER_PID}"
-#ssh -o StrictHostKeyChecking=no -l ${username} ${controller} "${remote_cmd}"
+remote_cmd="kill -2 ${CONTROLLER_PID}"
+ssh -o StrictHostKeyChecking=no -l ${username} ${controller} "${remote_cmd}"
 
 echo "Stop Clockwork workers on hosts ${workers[@]}"
-#len1=${#workers[@]}
-#len2=${#worker_pids[@]}
-#echo "Check: Found ${len1} hostnames and ${len2} worker pids."
-#for (( i=0; i<${len1}; i++ ))
-#do
-#	worker=${workers[$i]}
-#	worker_pid=${worker_pids[$i]}
-#	remote_cmd="kill -9 ${worker_pid}"
-#	ssh -o StrictHostKeyChecking=no -l ${username} ${worker} "${remote_cmd}"
-#done
+len1=${#workers[@]}
+len2=${#worker_pids[@]}
+echo "Check: Found ${len1} hostnames and ${len2} worker pids."
+for (( i=0; i<${len1}; i++ ))
+do
+	worker=${workers[$i]}
+	worker_pid=${worker_pids[$i]}
+	remote_cmd="kill -9 ${worker_pid}"
+	ssh -o StrictHostKeyChecking=no -l ${username} ${worker} "${remote_cmd}"
+done
 
 echo "Sleeping 5s"
 sleep 5s
