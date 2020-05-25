@@ -1,14 +1,15 @@
 #!/usr/bin/bash
 
-echo "Compile Clockwork binaries"
-make clean -C ${CLOCKWORK_BUILD}/
-if [[ $? -ne 0 ]] ; then
-    exit 1
-fi
-make -j40 -C ${CLOCKWORK_BUILD}/
-if [[ $? -ne 0 ]] ; then
-    exit 1
-fi
+# Compilation works only on volta machines
+#echo "Compile Clockwork binaries"
+#make clean -C ${CLOCKWORK_BUILD}/
+#if [[ $? -ne 0 ]] ; then
+#    exit 1
+#fi
+#make -j40 -C ${CLOCKWORK_BUILD}/
+#if [[ $? -ne 0 ]] ; then
+#    exit 1
+#fi
 
 EXP_DIR="/home/arpanbg/dev/my/clockwork-results/slo-exps/slo-exp-2"
 timestamp=`date "+%Y-%m-%d-%H-%M-%S"`
@@ -20,8 +21,15 @@ fi
 mkdir -p ${logdir}
 
 username="arpanbg"
-worker="volta08"
-controller="volta07"
+declare -a workers=("volta04" "volta06" "volta07" "volta08" "volta11" "volta12")
+controller="brain12"
+
+len1=${#workers[@]}
+worker_arg_for_controller="${workers[$i]}:12345"	
+for (( i=1; i<${len1}; i++ ))
+do
+	worker_arg_for_controller="${worker_arg_for_controller},${workers[$i]}:12345"	
+done
 
 exp_name="slo-exp-2"
 model="resnet50_v2"
@@ -32,23 +40,26 @@ echo "The experiment log directory is ${logdir}"
 ################################################################################
 
 declare -a dists=("poisson")
-declare -a num_bgs=(0 4 16 64)
+declare -a num_bgs=(0 12 48 192)
 
 # Latency-sensitive (foreground or FG) workload
-num_fg=2
-rate_fg=800
+num_fg=6
+rate_fg=1200
 slo_fg_start=1
 slo_fg_end=100
 slo_inc_by=1.5
 slo_op="mul"
 period=30
 default_slo="86400000000000"
+generate_inputs="1"
+max_gpus="6"
+schedule_ahead="20000000"
 
 # Batch (background or BG) workload
 slo_bg=0 # is assigned by the scheduler to YEAR_NS
 
-echo "Sleeping 10s"
-sleep 10s
+echo "Sleeping 5s"
+sleep 5s
 
 ################################################################################
 
@@ -62,35 +73,41 @@ do
 		then
 			concurrency_bg=1
 		else
-			((concurrency_bg=64 / num_bg))
+			((concurrency_bg=192 / num_bg))
 		fi
 
 		config="dist=${dist}_rate-fg=${rate_fg}_num-bg=${num_bg}_concurrency-bg=${concurrency_bg}"
 		echo "Config: ${config}" # Needed for Plotter script
 
-		echo "Start Clockwork worker remotely on host ${worker}"
-		logfile="${logdir}/file=worker_${config}.log"
-		remote_cmd="nohup ${CLOCKWORK_BUILD}/worker > ${logfile} 2>&1 < /dev/null & echo \$!"
-		WORKER_PID=$(ssh -o StrictHostKeyChecking=no -l ${username} ${worker} "${remote_cmd}")
-		echo "Worker process's PID ${WORKER_PID}"
-		
-		echo "Sleeping 10s"
-		sleep 10s
+		worker_pids=()
+		for worker in "${workers[@]}"
+		do
+			echo "Start Clockwork worker remotely on host ${worker}"
+			logfile="${logdir}/file=worker-${worker}_${config}.log"
+			remote_cmd="nohup ${CLOCKWORK_BUILD}/worker > ${logfile} 2>&1 < /dev/null & echo \$!"
+			echo "Remote worker cmd: ${remote_cmd}"
+			worker_pid=$(ssh -o StrictHostKeyChecking=no -l ${username} ${worker} "${remote_cmd}")
+			echo "Worker process's PID ${worker_pid}"
+			worker_pids+=(${worker_pid})
+		done
+		echo "All worker processes' PIDs ${worker_pids[@]}"
+
+		echo "Sleeping 5s"
+		sleep 5s
 		
 		echo "Start Clockwork controller remotely on host ${controller}"
 		logfile="${logdir}/file=controller_${config}.log"
-		remote_cmd="nohup ${CLOCKWORK_BUILD}/controller INFER4 ${worker}:12345 ${default_slo} > ${logfile} 2>&1 < /dev/null & echo \$!"
+		remote_cmd="nohup ${CLOCKWORK_BUILD}/controller INFER4 ${worker_arg_for_controller} ${generate_inputs} ${max_gpus} ${schedule_ahead} ${default_slo} > ${logfile} 2>&1 < /dev/null & echo \$!"
 		CONTROLLER_PID=$(ssh -o StrictHostKeyChecking=no -l ${username} ${controller} "${remote_cmd}")
 		echo "Controller process's PID ${CONTROLLER_PID}"
 		
-		echo "Sleeping 10s"
-		sleep 10s
+		echo "Sleeping 5s"
+		sleep 5s
 		
 		echo "Starting Clockwork poisson-open-loop client locally"
 		logfile="${logdir}/file=client_${config}.log"
 		${CLOCKWORK_BUILD}/client ${controller}:12346 ${exp_name} ${model} \
-			${num_fg} ${dist} ${rate_fg} ${slo_fg_start} ${slo_fg_end} ${slo_inc_by} ${slo_op} ${period} \
-			${num_bg} ${concurrency_bg} ${slo_bg} > ${logfile} 2>&1 &
+			${num_fg} ${dist} ${rate_fg} ${slo_fg_start} ${slo_fg_end} ${slo_inc_by} ${slo_op} ${period} ${num_bg} ${concurrency_bg} ${slo_bg} > ${logfile} 2>&1 &
 		CLIENT_PID=$!
 		echo "Client process's PID ${CLIENT_PID}" 
 		echo "Waiting for the Client process to finish"
@@ -108,12 +125,20 @@ do
 		remote_cmd="kill -2 ${CONTROLLER_PID}"
 		ssh -o StrictHostKeyChecking=no -l ${username} ${controller} "${remote_cmd}"
 		
-		echo "Stop Clockwork worker on host ${worker}"
-		remote_cmd="kill -9 ${WORKER_PID}"
-		ssh -o StrictHostKeyChecking=no -l ${username} ${worker} "${remote_cmd}"
+		echo "Stop Clockwork workers on hosts ${workers[@]}"
+		len1=${#workers[@]}
+		len2=${#worker_pids[@]}
+		echo "Check: Found ${len1} hostnames and ${len2} worker pids."
+		for (( i=0; i<${len1}; i++ ))
+		do
+			worker=${workers[$i]}
+			worker_pid=${worker_pids[$i]}
+			remote_cmd="kill -9 ${worker_pid}"
+			ssh -o StrictHostKeyChecking=no -l ${username} ${worker} "${remote_cmd}"
+		done
 		
-		echo "Sleeping 10s"
-		sleep 10s
+		echo "Sleeping 5s"
+		sleep 5s
 
 	done # until [ ${num_bg} -gt ${num_bg_max} ]
 done # for dist in "${dists[@]}"

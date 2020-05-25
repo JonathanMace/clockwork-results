@@ -15,9 +15,9 @@ experiment_key = args.logdir.split("/")[-2]
 exp_name = "slo-exp-2"
 model_name = "Resnet50-v2"
 distributions = ["poisson"] #, "fixed-rate"]
-num_fg=2
-rate_fg=800
-num_bgs = [0, 4, 16, 64]
+num_fg=6
+rate_fg=1200
+num_bgs = [0, 12, 48] #, 192]
 
 def get_lines_from_file(filename):
 	try:
@@ -47,7 +47,7 @@ def get_params(line):
 
 def get_concurrency(num_bg):
 	if num_bg == 0: return 1
-	else: return 64 / num_bg
+	else: return 192 / num_bg
 	
 def get_slo_violation_rates(distribution, rate_fg, num_bg, concurrency):
 
@@ -171,54 +171,65 @@ for distribution in distributions:
 	label = "SLO Multiplier"
 	plt.xlabel(label)
 
-	ax.set_ylabel('SLO Violation Rate', color="black")
+	ax.set_ylabel('Workload Satisfaction', color="black")
 
 	print("Plotting vertical lines")
 	[A, B] = get_slo_change_ts_and_labels(distribution, rate_fg, 0, get_concurrency(0))
 	for a in A: plt.axvline(x=a, color='black', linewidth=1, linestyle='--')
 
-	colors = ['green', 'blue', 'orange', 'red']
-	ls = ['solid', 'dashed']
+	colors = ['green', 'red', 'blue'] # orange
+	ls = ['-', '-.', '--', ':']
+	lw = [3, 1]
 	colors_idx = 0;
 	ls_idx = 0;
+	lw_idx = 0;
+
+	x_last = 0
 
 	for num_bg in num_bgs:
 		print("Plotting for " + str(num_bg) + " batch models")
 		concurrency = get_concurrency(num_bg)
-		label = str(num_bg) + " BM"
+		label = str(num_bg) + " BC"
 		if num_bg > 0: label += " @ concurrency " + str(concurrency)
 		[X, Y] = get_slo_violation_rates(distribution, rate_fg, num_bg, concurrency)
-		plt.plot(X, Y, label=label, color=colors[colors_idx], linestyle=ls[ls_idx]);
+		x_last = max(x_last, max(X))
+		Y = [ (1.0 - y) for y in Y ]
+		plt.plot(X, Y, label=label, color=colors[colors_idx], linestyle=ls[ls_idx], linewidth=lw[lw_idx]);
 		print("Plotting for " + str(num_bg) + " batch models done")
 		colors_idx += 1
+		ls_idx += 1
 		
-	legend = ax.legend(loc="lower left", title="SLO Violation Rates", ncol=1, \
+	legend = ax.legend(loc="lower right", title="Workload Satisfaction", ncol=1, \
 		frameon=True, markerscale=8, fontsize=6)
 	plt.setp(legend.get_title(),fontsize=7)
 
 	plt.xticks(A, B, rotation=45, fontsize=7)
-	ax.set_xlim((A[0], A[-1]))
+	ax.set_xlim((A[0], x_last))
+	#ax.set_ylim((0, 1))
 
 	ax2=ax.twinx()
 	ax2.set_ylabel("Throughput (reqs/s)", color="black")
 	#ax2.set_ylim([0.0, 1.0]) # HARD-CODED
 
 	colors_idx = 1
-	ls_idx += 1
+	ls_idx = 1
+	lw_idx += 1
 	for num_bg in num_bgs:
 		if num_bg == 0: continue
 		print("Plotting thpt for " + str(num_bg) + " batch models")
 		concurrency = get_concurrency(num_bg)
-		label = str(num_bg) + " BM @ concurrency " + str(concurrency)
+		label = str(num_bg) + " BC @ concurrency " + str(concurrency)
 		[X, Y] = get_batch_throughput(distribution, rate_fg, num_bg, concurrency)
 		ax2.plot(X, Y, label=label, color=colors[colors_idx], linestyle=ls[ls_idx])
 		print("Plotting thpt for " + str(num_bg) + " batch models done")
 		colors_idx += 1
+		ls_idx += 1
 
-	legend = ax2.legend(loc="upper right", title="Throughput", ncol=1, \
+	legend = ax2.legend(loc="center left", title="Throughput", ncol=1, \
 		frameon=True, markerscale=2, fontsize=6)
 	plt.setp(legend.get_title(),fontsize=7)
-	ax2.set_yscale('log')
+	#ax2.set_yscale('log')
+	ax2.set_ylim([0, 2500])
 
 	plotfile = "exp=clockwork-" + exp_name + "_dist=" + distribution + \
 		"_ts-" + experiment_key + ".pdf"

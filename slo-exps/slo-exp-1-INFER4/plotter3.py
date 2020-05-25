@@ -15,8 +15,8 @@ experiment_key = args.logdir.split("/")[-2]
 exp_name = "slo-exp-1"
 model_name = "Resnet50-v2"
 distributions = ["poisson"] # ,"fixed-rate"]
-rates = [200, 400, 800, 1600]
-num_models_vals = [4, 16]
+rates = [600, 1200, 2400] #, 4800]
+num_models_vals = [12, 48]
 
 def get_lines_from_file(filename):
 	try:
@@ -105,7 +105,7 @@ def get_slo_change_ts_and_labels(distribution, num_models, rate):
 	for slo_factor in slo_factor_ts:
 		slo_factor_ts[slo_factor] = [min(slo_factor_ts[slo_factor]), max(slo_factor_ts[slo_factor])]
 	
-	Y = slo_factor_ts.keys()
+	Y = list(slo_factor_ts.keys())
 	Y.sort()
 	X = [ slo_factor_ts[y][0] for y in Y ]
 	Y = [ str(y) + "-->" for y in Y ]
@@ -125,29 +125,36 @@ for distribution in distributions:
 		#xlabel = "SLO factor (deadline = SLO factor x single request latency for batch size 1)"
 		plt.xlabel("SLO Multiplier")
 		
-		ax.set_ylabel('SLO Violation Rate', color="black")
+		ax.set_ylabel('Workload Satisfaction', color="black")
 		
 		print("Plotting vertical lines")
 		[A, B] = get_slo_change_ts_and_labels(distribution, num_models_vals[0], rates[0])
 		for a in A: plt.axvline(x=a, color='black', linewidth=1, linestyle='--')
 		
-		colors = ['green', 'blue', 'orange', 'red']
-		ls = ['solid', 'dashed']
+		colors = ['green', 'blue', 'red'] #, 'orange']
+		ls = ['-', ':', '--'] #, '-.']
+		lw = [1, 3]
 		colors_idx = 0;
 		ls_idx = 0;
+		lw_idx = 0;
+
+		x_last = 0
 
 		for num_models in num_models_vals:
 			for rate in rates:
 				print("Plotting for rate " + str(rate))
 				[X, Y] = get_slo_violation_rates(distribution, num_models, rate)
+				Y = [ (1.0 - y) for y in Y ]
 				label = str(num_models) + " LS @ " + str(rate) + " rps"
-				plt.plot(X, Y, label=label, color=colors[colors_idx], linestyle=ls[ls_idx]);
+				x_last = max(x_last, max(X))
+				plt.plot(X, Y, label=label, color=colors[colors_idx], linestyle=ls[ls_idx], linewidth=lw[lw_idx]);
 				print("Plotting for rate " + str(rate) + " done")
 				colors_idx = (colors_idx + 1) % len(colors)
-			ls_idx += 1
+				ls_idx = (ls_idx + 1) % len(ls)
+			lw_idx = (lw_idx + 1) % len(lw)
 		
-		ax.legend(loc="upper right", ncol=1, frameon=True, markerscale=8, fontsize=6)
-		ax.set_xlim((A[0], A[-1]))
+		ax.legend(loc="lower right", ncol=1, frameon=True, markerscale=8, fontsize=6)
+		ax.set_xlim((A[0], x_last))
 		plt.xticks(A, B, rotation=45, fontsize=7)
 
 		plotfile = "exp=clockwork-" + exp_name + "_num-models=_dist=" + \
