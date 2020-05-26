@@ -49,8 +49,8 @@ def plot_request_timeseries(args, df):
     #bucketsize = df.bucketsize.mean() # should all be the same
     #grouped = df.groupby("bucket")
 
-    bucketsize = 1000000000
-    grouped = df.groupby("t_sec")
+    bucketsize = 60000000000
+    grouped = df.groupby("t_min")
 
     ts = grouped.count()[[]]
 
