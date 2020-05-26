@@ -56,7 +56,6 @@ def plot_throughput_hist(dfs, slos):
     # plt.title("Model Throughput vs. Goodput over 1-minute intervals")
     # plt.xlabel("Throughput (r/s)")
     # plt.ylabel("Success (%)")
-    # plt.xscale("log")
     plt.savefig("%s/%s.pdf" % (outputdir, "goodput"))
 
     plt.clf()
@@ -94,7 +93,7 @@ def plot_request_latency_cdfs(dfs, slos):
     plt.title("Request completion time CDF (relative to deadline)")
     plt.xlabel("Completion time (as % of deadline)")
     plt.ylabel("CDF")
-    # plt.xscale("log")
+    plt.xscale("log")
     plt.savefig("%s/%s.pdf" % (outputdir, "client_latency_cdf"))
 
     num_points = 1000
@@ -141,6 +140,7 @@ def plot_request_latency_cdfs(dfs, slos):
     plt.title("Request Latency CDF, tail")
     plt.ylabel("Percentile")
     plt.xlabel("Request Latency (ms)")
+    plt.xscale("log")
     plt.savefig("%s/%s.pdf" % (outputdir, "client_latency_cdf_tail"))
 
     taildata.to_csv("%s/%s.tsv" % (outputdir, "client_tail_cdf_data"), sep="\t", index=False)

@@ -255,6 +255,9 @@ def plot_completion_time_predictions(args, df):
 
     plt.clf()
     ax = plt.gca()
+
+
+
     fig, axs = plt.subplots(4)
     fig.suptitle("Infer Completion Time Error (Predicted - Actual)")
     plot_percentiles(ts1, axs[0])
@@ -268,6 +271,59 @@ def plot_completion_time_predictions(args, df):
     axs[3].set(xlabel="Time (minutes)", ylabel="Error (%)")
     axs[3].set_ylim(ymin=-5, ymax=5)
     plt.savefig("%s/%s.pdf" % (args.outputdir, "infer_complete_predictions"))
+
+# def plot_completion_time_predictions2(args, df):
+#     outputdir = args.outputdir
+
+#     df = df.dropna()
+
+#     # Only plot successful infer actions
+#     df = df[df.status == 0]
+#     df = df[df.action_type == 2]
+
+#     # Drop the first occurrence of each model and batch size, which won't have an estimate
+#     df = df[df.groupby(["model_id", "batch_size"]).cumcount() != 0]
+
+#     # Drop the first 20 minutes
+#     leadin = 20 * 60 * 1000000000
+#     mint = df.t.min()
+#     df = df[df.t > mint + leadin]
+
+#     # Use the next 8 hours
+#     duration = 8 * 60 * 60 * 1000000000
+#     df = df[df.t <= (mint + leadin + duration)]
+
+#     # Bucket by execution time - default 250ms buckets
+#     bucketsize = 1000000
+#     df["bucket"] = (df.worker_exec_duration / bucketsize).astype("int64") * bucketsize / 1000000
+#     df["prediction"] = df.expected_exec_duration / 1000000
+#     df["prediction_error"] = (df.worker_exec_duration - df.expected_exec_duration) / df.worker_exec_duration
+
+#     # Don't include buckets without enough samples
+#     df = df.groupby("bucket").filter(lambda x: len(x) > 100)
+
+#     quantiles = list(reversed([0.01, 0.25, 0.5, 0.75, 0.99]))
+#     columns = ["p%s" % (q * 100) for q in quantiles]
+
+#     quantiledata = df.groupby("bucket").prediction_error.quantile(quantiles)
+#     quantiledata = quantiledata.unstack()
+#     quantiledata.columns = columns
+#     quantiledata = quantiledata.reset_index()
+#     quantiledata["ideal"] = quantiledata["bucket"]
+#     quantiledata = quantiledata.set_index("bucket")
+
+#     plt.clf()
+#     ax = plt.gca()
+#     for column in columns:
+#         quantiledata.plot(kind="line", y=column, ax=ax)
+
+#     #quantiledata.plot(kind="line", y="ideal", ax=ax)
+#     plt.title("")
+#     plt.ylabel("Predicted execution latency")
+#     plt.xlabel("Actual execution latency")
+#     # plt.yscale("log")
+#     # plt.xscale("log")
+#     plt.savefig("%s/%s.pdf" % (outputdir, "exec_latency_predictions"))
 
 def plot_loadweights_completion_time_predictions(args, df):
     # Only plot successful loadweights actions
@@ -431,9 +487,10 @@ def process(args):
     plot_execution_time_predictions(args, df)
     plot_loadweights_predictions(args, df)
     plot_completion_time_predictions(args, df)
+    # plot_completion_time_predictions2(args, df)
     plot_loadweights_completion_time_predictions(args, df)
     plot_throughput_batchsize_scatter(args, df)
-    plot_throughput_batchsize_scatter_windowed(args, df)
+    #plot_throughput_batchsize_scatter_windowed(args, df)
     # plot_infer_loadweights_scatter_windowed(args, df)
 
 
