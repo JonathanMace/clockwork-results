@@ -116,7 +116,7 @@ for distribution in distributions:
 		print("Plotting for " + str(distribution))
 
 		# Plot graphs for this experiment run/config
-		fig = plt.figure(figsize=(5, 2.5))
+		fig = plt.figure(figsize=(3.5, 2.5))
 		ax = fig.add_subplot(111)
 		
 		#title = distribution + " open-loop client"
@@ -155,7 +155,7 @@ for distribution in distributions:
 		
 		ax.legend(loc="lower right", ncol=1, frameon=True, markerscale=8, fontsize=6)
 		ax.set_xlim((A[0], x_last))
-		plt.xticks(A, B, rotation=45, fontsize=7)
+		plt.xticks(A, B, rotation=55, fontsize=7)
 
 		plotfile = "exp=clockwork-" + exp_name + "_num-models=_dist=" + \
 			distribution + "_ts-" + experiment_key + ".pdf"

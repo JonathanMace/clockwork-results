@@ -162,7 +162,7 @@ for distribution in distributions:
 		str(rate_fg) + " rps")
 	
 	# Plot graphs for this experiment run/config
-	fig = plt.figure(figsize=(5, 2.5))
+	fig = plt.figure(figsize=(4, 2.5))
 	ax = fig.add_subplot(111)
 
 	#title = "dist=" + distribution + "_rate-fg=" + str(rate_fg)
@@ -177,7 +177,7 @@ for distribution in distributions:
 	[A, B] = get_slo_change_ts_and_labels(distribution, rate_fg, 0, get_concurrency(0))
 	for a in A: plt.axvline(x=a, color='black', linewidth=1, linestyle='--')
 
-	colors = ['green', 'red', 'blue'] # orange
+	colors = ['green', 'red', 'blue',  'orange']
 	ls = ['-', '-.', '--', ':']
 	lw = [3, 1]
 	colors_idx = 0;
@@ -189,8 +189,8 @@ for distribution in distributions:
 	for num_bg in num_bgs:
 		print("Plotting for " + str(num_bg) + " batch models")
 		concurrency = get_concurrency(num_bg)
-		label = str(num_bg) + " BC"
-		if num_bg > 0: label += " @ concurrency " + str(concurrency)
+		label = "Config: M = " + str(num_bg)
+		if num_bg > 0: label += ", C=" + str(concurrency)
 		[X, Y] = get_slo_violation_rates(distribution, rate_fg, num_bg, concurrency)
 		x_last = max(x_last, max(X))
 		Y = [ (1.0 - y) for y in Y ]
@@ -199,11 +199,11 @@ for distribution in distributions:
 		colors_idx += 1
 		ls_idx += 1
 		
-	legend = ax.legend(loc="lower right", title="Workload Satisfaction", ncol=1, \
+	legend = ax.legend(loc="lower right", title="Workload Satisfaction for LS", ncol=1, \
 		frameon=True, markerscale=8, fontsize=6)
 	plt.setp(legend.get_title(),fontsize=7)
 
-	plt.xticks(A, B, rotation=45, fontsize=7)
+	plt.xticks(A, B, rotation=55, fontsize=7)
 	ax.set_xlim((A[0], x_last))
 	#ax.set_ylim((0, 1))
 
@@ -218,14 +218,14 @@ for distribution in distributions:
 		if num_bg == 0: continue
 		print("Plotting thpt for " + str(num_bg) + " batch models")
 		concurrency = get_concurrency(num_bg)
-		label = str(num_bg) + " BC @ concurrency " + str(concurrency)
+		label = "Config: M = " + str(num_bg) + ", C = " + str(concurrency)
 		[X, Y] = get_batch_throughput(distribution, rate_fg, num_bg, concurrency)
 		ax2.plot(X, Y, label=label, color=colors[colors_idx], linestyle=ls[ls_idx])
 		print("Plotting thpt for " + str(num_bg) + " batch models done")
 		colors_idx += 1
 		ls_idx += 1
 
-	legend = ax2.legend(loc="center left", title="Throughput", ncol=1, \
+	legend = ax2.legend(loc="center left", title="Throughput for BC", ncol=1, \
 		frameon=True, markerscale=2, fontsize=6)
 	plt.setp(legend.get_title(),fontsize=7)
 	#ax2.set_yscale('log')
