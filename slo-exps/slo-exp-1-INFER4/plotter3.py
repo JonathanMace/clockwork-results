@@ -108,7 +108,7 @@ def get_slo_change_ts_and_labels(distribution, num_models, rate):
 	Y = list(slo_factor_ts.keys())
 	Y.sort()
 	X = [ slo_factor_ts[y][0] for y in Y ]
-	Y = [ str(y) + "-->" for y in Y ]
+	Y = [ ('%4.1f' % y) for y in Y ]
 
 	return [X, Y]
 
@@ -116,16 +116,16 @@ for distribution in distributions:
 		print("Plotting for " + str(distribution))
 
 		# Plot graphs for this experiment run/config
-		fig = plt.figure(figsize=(3.5, 2.5))
+		fig = plt.figure(figsize=(4, 2.5))
 		ax = fig.add_subplot(111)
 		
 		#title = distribution + " open-loop client"
 		#ax.set_title(title)
 		
 		#xlabel = "SLO factor (deadline = SLO factor x single request latency for batch size 1)"
-		plt.xlabel("SLO Multiplier", fontsize=10)
+		plt.xlabel("SLO Multiplier", fontsize=13)
 		
-		ax.set_ylabel('Workload Satisfaction', color="black", fontsize=10)
+		ax.set_ylabel('Workload Satisfaction', color="black", fontsize=13)
 		
 		print("Plotting vertical lines")
 		[A, B] = get_slo_change_ts_and_labels(distribution, num_models_vals[0], rates[0])
@@ -155,7 +155,8 @@ for distribution in distributions:
 		
 		ax.legend(loc="lower right", ncol=1, frameon=True, markerscale=8, fontsize=8)
 		ax.set_xlim((A[0], x_last))
-		plt.xticks(A, B, rotation=90, fontsize=8)
+		plt.xticks(A, B, rotation=90, fontsize=10)
+		plt.yticks(fontsize=10)
 
 		plotfile = "exp=clockwork-" + exp_name + "_num-models=_dist=" + \
 			distribution + "_ts-" + experiment_key + ".pdf"
