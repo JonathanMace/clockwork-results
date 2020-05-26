@@ -209,7 +209,7 @@ for distribution in distributions:
 	#ax.set_ylim((0, 1))
 
 	ax2=ax.twinx()
-	ax2.set_ylabel("Throughput (reqs/s)", color="black", fontsize=10)
+	ax2.set_ylabel("Throughput (reqs/s)", color="black", fontsize=13)
 	#ax2.set_ylim([0.0, 1.0]) # HARD-CODED
 
 	colors_idx = 1
