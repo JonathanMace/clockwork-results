@@ -169,9 +169,9 @@ for distribution in distributions:
 	#ax.set_title(title)
 
 	label = "SLO Multiplier"
-	plt.xlabel(label)
+	plt.xlabel(label, fontsize=10)
 
-	ax.set_ylabel('Workload Satisfaction', color="black")
+	ax.set_ylabel('Workload Satisfaction', color="black", fontsize=10)
 
 	print("Plotting vertical lines")
 	[A, B] = get_slo_change_ts_and_labels(distribution, rate_fg, 0, get_concurrency(0))
@@ -189,7 +189,7 @@ for distribution in distributions:
 	for num_bg in num_bgs:
 		print("Plotting for " + str(num_bg) + " batch models")
 		concurrency = get_concurrency(num_bg)
-		label = "Config: M = " + str(num_bg)
+		label = "Config: M=" + str(num_bg)
 		if num_bg > 0: label += ", C=" + str(concurrency)
 		[X, Y] = get_slo_violation_rates(distribution, rate_fg, num_bg, concurrency)
 		x_last = max(x_last, max(X))
@@ -199,16 +199,16 @@ for distribution in distributions:
 		colors_idx += 1
 		ls_idx += 1
 		
-	legend = ax.legend(loc="lower right", title="Workload Satisfaction for LS", ncol=1, \
-		frameon=True, markerscale=8, fontsize=6)
-	plt.setp(legend.get_title(),fontsize=7)
+	legend = ax.legend(loc="lower right", title="LS Workload Satisfaction", ncol=1, \
+		frameon=True, markerscale=8, fontsize=7)
+	plt.setp(legend.get_title(),fontsize=8)
 
-	plt.xticks(A, B, rotation=55, fontsize=7)
+	plt.xticks(A, B, rotation=90, fontsize=8)
 	ax.set_xlim((A[0], x_last))
 	#ax.set_ylim((0, 1))
 
 	ax2=ax.twinx()
-	ax2.set_ylabel("Throughput (reqs/s)", color="black")
+	ax2.set_ylabel("Throughput (reqs/s)", color="black", fontsize=10)
 	#ax2.set_ylim([0.0, 1.0]) # HARD-CODED
 
 	colors_idx = 1
@@ -218,16 +218,16 @@ for distribution in distributions:
 		if num_bg == 0: continue
 		print("Plotting thpt for " + str(num_bg) + " batch models")
 		concurrency = get_concurrency(num_bg)
-		label = "Config: M = " + str(num_bg) + ", C = " + str(concurrency)
+		label = "Config: M=" + str(num_bg) + ", C=" + str(concurrency)
 		[X, Y] = get_batch_throughput(distribution, rate_fg, num_bg, concurrency)
 		ax2.plot(X, Y, label=label, color=colors[colors_idx], linestyle=ls[ls_idx])
 		print("Plotting thpt for " + str(num_bg) + " batch models done")
 		colors_idx += 1
 		ls_idx += 1
 
-	legend = ax2.legend(loc="center left", title="Throughput for BC", ncol=1, \
-		frameon=True, markerscale=2, fontsize=6)
-	plt.setp(legend.get_title(),fontsize=7)
+	legend = ax2.legend(loc="center left", title="BC Throughput", ncol=1, \
+		frameon=True, markerscale=2, fontsize=7)
+	plt.setp(legend.get_title(),fontsize=8)
 	#ax2.set_yscale('log')
 	ax2.set_ylim([0, 2500])
 

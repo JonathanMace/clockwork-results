@@ -123,9 +123,9 @@ for distribution in distributions:
 		#ax.set_title(title)
 		
 		#xlabel = "SLO factor (deadline = SLO factor x single request latency for batch size 1)"
-		plt.xlabel("SLO Multiplier")
+		plt.xlabel("SLO Multiplier", fontsize=10)
 		
-		ax.set_ylabel('Workload Satisfaction', color="black")
+		ax.set_ylabel('Workload Satisfaction', color="black", fontsize=10)
 		
 		print("Plotting vertical lines")
 		[A, B] = get_slo_change_ts_and_labels(distribution, num_models_vals[0], rates[0])
@@ -145,7 +145,7 @@ for distribution in distributions:
 				print("Plotting for rate " + str(rate))
 				[X, Y] = get_slo_violation_rates(distribution, num_models, rate)
 				Y = [ (1.0 - y) for y in Y ]
-				label = str(num_models) + " LS @ " + str(rate) + " rps"
+				label = "N=" + str(num_models) + ", R=" + str(rate)
 				x_last = max(x_last, max(X))
 				plt.plot(X, Y, label=label, color=colors[colors_idx], linestyle=ls[ls_idx], linewidth=lw[lw_idx]);
 				print("Plotting for rate " + str(rate) + " done")
@@ -153,9 +153,9 @@ for distribution in distributions:
 				ls_idx = (ls_idx + 1) % len(ls)
 			lw_idx = (lw_idx + 1) % len(lw)
 		
-		ax.legend(loc="lower right", ncol=1, frameon=True, markerscale=8, fontsize=6)
+		ax.legend(loc="lower right", ncol=1, frameon=True, markerscale=8, fontsize=8)
 		ax.set_xlim((A[0], x_last))
-		plt.xticks(A, B, rotation=55, fontsize=7)
+		plt.xticks(A, B, rotation=90, fontsize=8)
 
 		plotfile = "exp=clockwork-" + exp_name + "_num-models=_dist=" + \
 			distribution + "_ts-" + experiment_key + ".pdf"
