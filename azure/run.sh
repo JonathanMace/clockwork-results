@@ -22,7 +22,7 @@ fi
 mkdir -p ${logdir}
 
 username="arpanbg"
-declare -a workers=("volta04" "volta06" "volta07" "volta08" "volta11" "volta12")
+declare -a workers=("volta03" "volta04" "volta05" "volta06" "volta07" "volta08" "volta09" "volta10" "volta11" "volta12")
 controller="brain05"
 
 exp_name="azure-exp-1"
@@ -34,9 +34,9 @@ echo "The experiment log directory is ${logdir}"
 
 # client workload parameters
 workload="azure"
-declare -a num_workers_opt=("12") # aka num_workers, e.g., 1.25, 8, ...
+declare -a num_workers_opt=("20") # aka num_workers, e.g., 1.25, 8, ...
 declare -a use_all_models_opt=(1) # bool, 0 or 1
-declare -a load_factor_opt=("0.5" "1" "2" "5") # e.g., 0.5, 1.0, 2.0, ...
+declare -a load_factor_opt=("1.0" "0.5" "2.0") # e.g., 0.5, 1.0, 2.0, ...
 declare -a memory_load_factor_opt=(4) # any option within {1, 2, 3, 4}
 declare -a interval_opt=(10) # typically, between 10 and 60 seconds
 declare -a trace_opt=(5) # any ID within {1, 2, ..., 13}
@@ -45,9 +45,9 @@ declare -a randomise_opt=(1) # bool, 0 or 1
 # controller parameters
 scheduler="INFER4"
 declare -a generate_inputs_opt=(0) # bool, 0 or 1
-declare -a max_gpus_opt=(12) # we do not have more than 24 GPUs (12 workers)
+declare -a max_gpus_opt=(20) # we do not have more than 24 GPUs (12 workers)
 declare -a schedule_ahead_opt=(10000000) # in ns, default is 10ms
-declare -a default_slo_opt=(100000000 25000000) # in ns, default is 100ms
+declare -a default_slo_opt=(100000000) # in ns, default is 100ms
 declare -a max_exec_opt=(25000000) # in ns, default 25ms
 declare -a max_batch_opt=(16) # any size within {1, 2, ..., 16}
 
@@ -99,7 +99,7 @@ echo "Config ${config} controller arguments: ${controller_args}"
 echo ""
 echo "num_workers = ${num_workers}"
 echo "use_all_models = ${use_all_models}"
-echo "max_batch = ${max_batch}"
+echo "load_factor = ${load_factor}"
 echo "memory_load_factor = ${memory_load_factor}"
 echo "interval = ${interval}"
 echo "trace = ${trace}"
@@ -114,14 +114,14 @@ echo "max_batch = ${max_batch}"
 echo ""
 for worker in "${workers[@]}"
 do
-	echo "Stop any Clockwork worker on host ${worker}"
+	echo "Stop any Clockwork worker on host ${worker}, if pending from previous experiments"
 	remote_cmd="pkill -f /build/worker"
 	echo "Remote worker cmd: ${remote_cmd}"
 	$(ssh -o StrictHostKeyChecking=no -l ${username} ${worker} "${remote_cmd}")
 done
 
-echo "Sleeping 60s"
-sleep 60s
+echo "Sleeping 2m"
+sleep 2m
 
 worker_pids=()
 for worker in "${workers[@]}"
@@ -151,19 +151,23 @@ sleep 5s
 
 echo ""
 echo "Starting Clockwork poisson-open-loop client locally"
+SECONDS=0
 logfile="${logdir}/file=client_${config}.log"
-timeout ${timeout_duration} ${CLOCKWORK_BUILD}/client ${controller}:12346 ${workload} ${client_args} > ${logfile} 2>&1 &
-CLIENT_PID=$!
-echo "Client process's PID ${CLIENT_PID}" 
-echo "Waiting for the Client process to finish"
-wait ${CLIENT_PID}
+timeout ${timeout_duration} ${CLOCKWORK_BUILD}/client ${controller}:12346 ${workload} ${client_args} > ${logfile} 2>&1
+duration=$SECONDS
+echo "Clients executed for $(($duration / 60)) minutes and $(($duration % 60)) seconds"
 
 echo ""
 echo "Copying controller's request telemetry file to ${logdir}"
-telemetryfile="${logdir}/file=controller_${config}_request.csv"
+request_telemetryfile="${logdir}/file=controller_${config}_request.tsv"
 default_telemetryfile="/local/clockwork_request_log.tsv"
-remote_cmd="cp /local/clockwork_request_log.tsv ${telemetryfile}"
-$(scp ${username}@${controller}:${default_telemetryfile} ${telemetryfile})
+$(scp ${username}@${controller}:${default_telemetryfile} ${request_telemetryfile})
+
+echo ""
+echo "Copying controller's action telemetry file to ${logdir}"
+action_telemetryfile="${logdir}/file=controller_${config}_action.tsv"
+default_telemetryfile="/local/clockwork_action_log.tsv"
+$(scp ${username}@${controller}:${default_telemetryfile} ${action_telemetryfile})
 
 echo ""
 echo "Stop Clockwork controller on host ${controller}"
@@ -183,8 +187,8 @@ do
 	ssh -o StrictHostKeyChecking=no -l ${username} ${worker} "${remote_cmd}"
 done
 
-echo "Sleeping 60s"
-sleep 60s
+echo "Sleeping 2m"
+sleep 2m
 echo ""
 
 
