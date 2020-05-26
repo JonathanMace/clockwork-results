@@ -40,7 +40,7 @@ declare -a load_factor_opt=("0.5" "1" "2" "5") # e.g., 0.5, 1.0, 2.0, ...
 declare -a memory_load_factor_opt=(4) # any option within {1, 2, 3, 4}
 declare -a interval_opt=(10) # typically, between 10 and 60 seconds
 declare -a trace_opt=(5) # any ID within {1, 2, ..., 13}
-declare -a randomise_opt=(0) # bool, 0 or 1
+declare -a randomise_opt=(1) # bool, 0 or 1
 
 # controller parameters
 scheduler="INFER4"
@@ -112,6 +112,17 @@ echo "max_exec = ${max_exec}"
 echo "max_batch = ${max_batch}"
 
 echo ""
+for worker in "${workers[@]}"
+do
+	echo "Stop any Clockwork worker on host ${worker}"
+	remote_cmd="pkill -f /build/worker"
+	echo "Remote worker cmd: ${remote_cmd}"
+	$(ssh -o StrictHostKeyChecking=no -l ${username} ${worker} "${remote_cmd}")
+done
+
+echo "Sleeping 60s"
+sleep 60s
+
 worker_pids=()
 for worker in "${workers[@]}"
 do
@@ -172,8 +183,8 @@ do
 	ssh -o StrictHostKeyChecking=no -l ${username} ${worker} "${remote_cmd}"
 done
 
-echo "Sleeping 5s"
-sleep 5s
+echo "Sleeping 60s"
+sleep 60s
 echo ""
 
 
