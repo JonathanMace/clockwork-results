@@ -116,7 +116,7 @@ def get_slo_change_ts_and_labels(distribution, rate_fg, num_bg, concurrency):
 	Y = slo_factor_ts.keys()
 	Y.sort()
 	X = [ slo_factor_ts[y][0] for y in Y ]
-	Y = [ str(y) + "-->" for y in Y ]
+	Y = [ ('%4.1f' % y) for y in Y ]
 
 	return [X, Y]
 
@@ -169,9 +169,9 @@ for distribution in distributions:
 	#ax.set_title(title)
 
 	label = "SLO Multiplier"
-	plt.xlabel(label, fontsize=10)
+	plt.xlabel(label, fontsize=13)
 
-	ax.set_ylabel('Workload Satisfaction', color="black", fontsize=10)
+	ax.set_ylabel('Workload Satisfaction', color="black", fontsize=13)
 
 	print("Plotting vertical lines")
 	[A, B] = get_slo_change_ts_and_labels(distribution, rate_fg, 0, get_concurrency(0))
@@ -203,12 +203,13 @@ for distribution in distributions:
 		frameon=True, markerscale=8, fontsize=7)
 	plt.setp(legend.get_title(),fontsize=8)
 
-	plt.xticks(A, B, rotation=90, fontsize=8)
+	plt.xticks(A, B, rotation=90, fontsize=10)
+	plt.yticks(fontsize=10)
 	ax.set_xlim((A[0], x_last))
 	#ax.set_ylim((0, 1))
 
 	ax2=ax.twinx()
-	ax2.set_ylabel("Throughput (reqs/s)", color="black", fontsize=10)
+	ax2.set_ylabel("Throughput (reqs/s)", color="black", fontsize=13)
 	#ax2.set_ylim([0.0, 1.0]) # HARD-CODED
 
 	colors_idx = 1
