@@ -1,0 +1,2 @@
+models	n_gpus	min_throughput	max_throughput	median_throughput	total_successful	total_unsuccessful	max_unsuccessful	total_slo_violations	max_slo_violations	mean_throughput	mean_goodput	avg_cold_models_each_min	cold_requests_%	p50_lcy_ms	p99_lcy_ms	p99.9_lcy_ms	p99.99_lcy_ms	p100_lcy_ms	avg_batch_size	underfull_batch
+3050	20	4211	7472	6184.0	20508109	223	18	0		6174.303103572373	6174.235966489157	2444.9122807017543	2.8733248515773977	6.282889	27.375374330000078	42.29575301200052	49.920062204699626	90.542766	1.0153811361514626	0.0
