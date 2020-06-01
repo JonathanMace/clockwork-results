@@ -13,8 +13,9 @@
 
 SCRIPTPATH="$( cd "$(dirname "$0")" ; pwd -P )"
 EXP_DIR="${SCRIPTPATH}/"
+LOCAL_EXP_DIR="/local/arpanbg/clockwork-results/azure/"
 timestamp=`date "+%Y-%m-%d-%H-%M-%S"`
-logdir="${EXP_DIR}/logs/${timestamp}"
+logdir="${LOCAL_EXP_DIR}/logs/${timestamp}"
 if [ $# -gt 0 ]
 then
 	logdir=${1}
@@ -23,7 +24,7 @@ mkdir -p ${logdir}
 
 username="arpanbg"
 declare -a workers=("volta03" "volta04" "volta05" "volta06" "volta07" "volta08" "volta09" "volta10" "volta11" "volta12")
-controller="brain05"
+controller="volta02"
 
 exp_name="azure-exp-1"
 
@@ -36,20 +37,20 @@ echo "The experiment log directory is ${logdir}"
 workload="azure"
 declare -a num_workers_opt=("20") # aka num_workers, e.g., 1.25, 8, ...
 declare -a use_all_models_opt=(1) # bool, 0 or 1
-declare -a load_factor_opt=("1.0" "0.5" "2.0") # e.g., 0.5, 1.0, 2.0, ...
-declare -a memory_load_factor_opt=(4) # any option within {1, 2, 3, 4}
+declare -a load_factor_opt=("0.5" "1") # e.g., 0.5, 1.0, 2.0, ...
+declare -a memory_load_factor_opt=(3 4) # any option within {1, 2, 3, 4}
 declare -a interval_opt=(10) # typically, between 10 and 60 seconds
-declare -a trace_opt=(5) # any ID within {1, 2, ..., 13}
-declare -a randomise_opt=(1) # bool, 0 or 1
+declare -a trace_opt=(3) # any ID within {1, 2, ..., 13}
+declare -a randomise_opt=(0) # bool, 0 or 1
 
 # controller parameters
 scheduler="INFER4"
 declare -a generate_inputs_opt=(0) # bool, 0 or 1
 declare -a max_gpus_opt=(20) # we do not have more than 24 GPUs (12 workers)
 declare -a schedule_ahead_opt=(10000000) # in ns, default is 10ms
-declare -a default_slo_opt=(100000000) # in ns, default is 100ms
+declare -a default_slo_opt=(25000000) # in ns, default is 100ms
 declare -a max_exec_opt=(25000000) # in ns, default 25ms
-declare -a max_batch_opt=(16) # any size within {1, 2, ..., 16}
+declare -a max_batch_opt=(8) # any size within {1, 2, ..., 16}
 
 # since the client does not terminate on its own, we use the timeout command
 # SUFFIX may be 's' for seconds, 'm' for minutes, 'h' for hours or 'd' for days
@@ -126,6 +127,9 @@ sleep 2m
 worker_pids=()
 for worker in "${workers[@]}"
 do
+	echo "Create ${logdir} on host ${worker}"
+	remote_cmd="mkdir -p ${logdir}"
+	$(ssh -o StrictHostKeyChecking=no -l ${username} ${worker} "${remote_cmd}")
 	echo "Start Clockwork worker remotely on host ${worker}"
 	logfile="${logdir}/file=worker-${worker}_${config}.log"
 	remote_cmd="nohup ${CLOCKWORK_BUILD}/worker > ${logfile} 2>&1 < /dev/null & echo \$!"
@@ -139,6 +143,9 @@ echo "Sleeping 5s"
 sleep 5s
 
 echo ""
+echo "Create ${logdir} on host ${controller}"
+remote_cmd="mkdir -p ${logdir}"
+$(ssh -o StrictHostKeyChecking=no -l ${username} ${controller} "${remote_cmd}")
 echo "Start Clockwork controller remotely on host ${controller}"
 logfile="${logdir}/file=controller_${config}.log"
 remote_cmd="nohup ${CLOCKWORK_BUILD}/controller ${scheduler} ${worker_ports} ${controller_args} > ${logfile} 2>&1 < /dev/null & echo \$!"
@@ -187,8 +194,8 @@ do
 	ssh -o StrictHostKeyChecking=no -l ${username} ${worker} "${remote_cmd}"
 done
 
-echo "Sleeping 2m"
-sleep 2m
+echo "Sleeping 5m"
+sleep 5m
 echo ""
 
 
