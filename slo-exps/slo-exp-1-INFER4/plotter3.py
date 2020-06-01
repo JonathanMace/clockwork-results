@@ -129,9 +129,9 @@ for distribution in distributions:
 		
 		print("Plotting vertical lines")
 		[A, B] = get_slo_change_ts_and_labels(distribution, num_models_vals[0], rates[0])
-		for a in A: plt.axvline(x=a, color='black', linewidth=1, linestyle='--')
+		for a in A: plt.axvline(x=a, color='grey', linewidth=0.5, linestyle='--')
 		
-		colors = ['green', 'blue', 'red'] #, 'orange']
+		colors = ['gray', 'mediumturquoise', 'orange'] #, 'orange']
 		ls = ['-', ':', '--'] #, '-.']
 		lw = [1, 3]
 		colors_idx = 0;

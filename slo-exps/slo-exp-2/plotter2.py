@@ -1,4 +1,5 @@
 import matplotlib.pyplot as plt
+import matplotlib.colors as mcolors
 import argparse
 import os
 
@@ -24,8 +25,9 @@ def get_lines_from_file(filename):
 		with open(filename) as f:
 			lines = f.readlines()
 			return [x.strip() for x in lines]
-	except:
+	except Exception as e:
 		print("Reading " + filename + " failed")
+		print("Excetion: " + str(e))
 		exit()
 
 def get_params(line):
@@ -47,7 +49,7 @@ def get_params(line):
 
 def get_concurrency(num_bg):
 	if num_bg == 0: return 1
-	else: return 192 / num_bg
+	else: return int(192 / num_bg)
 	
 def get_slo_violation_rates(distribution, rate_fg, num_bg, concurrency):
 
@@ -113,7 +115,7 @@ def get_slo_change_ts_and_labels(distribution, rate_fg, num_bg, concurrency):
 	for slo_factor in slo_factor_ts:
 		slo_factor_ts[slo_factor] = [min(slo_factor_ts[slo_factor]), max(slo_factor_ts[slo_factor])]
 	
-	Y = slo_factor_ts.keys()
+	Y = list(slo_factor_ts.keys())
 	Y.sort()
 	X = [ slo_factor_ts[y][0] for y in Y ]
 	Y = [ ('%4.1f' % y) for y in Y ]
@@ -175,9 +177,9 @@ for distribution in distributions:
 
 	print("Plotting vertical lines")
 	[A, B] = get_slo_change_ts_and_labels(distribution, rate_fg, 0, get_concurrency(0))
-	for a in A: plt.axvline(x=a, color='black', linewidth=1, linestyle='--')
+	for a in A: plt.axvline(x=a, color='grey', linewidth=0.5, linestyle='--')
 
-	colors = ['green', 'red', 'blue',  'orange']
+	colors = ['gray', 'orange', 'mediumturquoise',  'orange']
 	ls = ['-', '-.', '--', ':']
 	lw = [3, 1]
 	colors_idx = 0;
@@ -186,10 +188,15 @@ for distribution in distributions:
 
 	x_last = 0
 
+	config_labels = {}
+	config_labels[0] = "(a)"
+	config_labels[12] = "(b)"
+	config_labels[48] = "(c)"
+
 	for num_bg in num_bgs:
 		print("Plotting for " + str(num_bg) + " batch models")
 		concurrency = get_concurrency(num_bg)
-		label = "Config: M=" + str(num_bg)
+		label = config_labels[num_bg] + " M=" + str(num_bg)
 		if num_bg > 0: label += ", C=" + str(concurrency)
 		[X, Y] = get_slo_violation_rates(distribution, rate_fg, num_bg, concurrency)
 		x_last = max(x_last, max(X))
@@ -219,7 +226,7 @@ for distribution in distributions:
 		if num_bg == 0: continue
 		print("Plotting thpt for " + str(num_bg) + " batch models")
 		concurrency = get_concurrency(num_bg)
-		label = "Config: M=" + str(num_bg) + ", C=" + str(concurrency)
+		label = config_labels[num_bg] + " M=" + str(num_bg) + ", C=" + str(concurrency)
 		[X, Y] = get_batch_throughput(distribution, rate_fg, num_bg, concurrency)
 		ax2.plot(X, Y, label=label, color=colors[colors_idx], linestyle=ls[ls_idx])
 		print("Plotting thpt for " + str(num_bg) + " batch models done")

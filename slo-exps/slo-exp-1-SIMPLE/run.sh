@@ -32,24 +32,24 @@ echo "The experiment log directory is ${logdir}"
 ################################################################################
 
 min_num_models=2
-max_num_models=4
-rate="1000"
+max_num_models=2
+rate="800"
 
 slo_start=1
 slo_end=100
 slo_factor=1.5
 slo_op="mul"
-period=60
+period=30
 dist="poisson" # or /home/arpanbg/dev/my/clockwork-results/slo-exps/slo-exp-1/*md "fixed-rate"
 client_timeout="300s"
 
-echo "Sleeping 10s"
 echo "Exp: ${exp_name}"
 echo "Model: ${model}" # Needed for Plotter script
 echo "Distribution: ${dist}" # Needed for Plotter script
 echo "Request rate: ${rate} requests/second" # Needed for Plotter script
 echo "SLO factor variation: ${slo_start} ${slo_op} by ${slo_factor} up to ${slo_end} every ${period} seconds"
 
+echo "Sleeping 10s"
 sleep 10s
 
 ################################################################################
