@@ -12,11 +12,13 @@ import seaborn as sns
 import warnings
 warnings.filterwarnings("ignore")
 
-# Data is on volta03
+parser = argparse.ArgumentParser(description='Process clockwork_request_log.tsv and clockwork_action_log.tsv')
+parser.add_argument('-i', "--inputdir", metavar="INPUTDIR", type=str, default="/local", help="Path to a directory containing clockwork_request_log.tsv and clockwork_action_log.tsv.  Uses /local by default")
+parser.add_argument('-o', "--outputdir", metavar="OUTPUTDIR", type=str, default=".", help="Directory to put the processed output.  Directory will be created if it does not exist.")
+parser.add_argument('-l', "--leadin", metavar="LEADIN", type=int, default=600, help="Exclude the first LEADIN seconds of data.  Default 600 (10 minutes).")
+parser.add_argument('-d', "--duration", metavar="DURATION", type=int, default=-1, help="Include the first DURATION seconds of data.  Set to -1 to include all data.  Default -1.")
+parser.add_argument('-b', "--bucketsize", metavar="BUCKETSIZE", type=int, default=60, help="Interval size for time series data.  Default 60 (1 minute).")
 
-inputdir = "."
-#inputdir = "/local/"
-outputdir = "."
 
 def make_regular_cdf(actions, requests):
     num_points = 1000
@@ -154,16 +156,19 @@ def plot_request_latency_cdf(df):
 
 
 
-def load_request_log(filename, leadin=10, leadout=1):
+def load_log(filename, leadin, duration):
     df = pd.read_csv(filename, sep="\t", header=0)
     df = df.dropna()
 
 
-    leadin_ns = 60 * leadin * 1000000000
-    leadout_ns = 60 * leadout * 1000000000
+    leadin_ns = leadin * 1000000000
+    duration_ns = duration * 1000000000
 
     t_min = df.t.min() + leadin_ns
-    t_max = df.t.max() - leadout_ns
+    t_max = df.t.max()
+    if duration != -1:
+        t_max = min(df.t.max(), t_min+duration_ns)
+
     df = df[(df.t >= t_min) & (df.t <= t_max)]
 
     print("Results: %f to %f" % (t_min / 1000000000, t_max / 1000000000))
@@ -172,40 +177,51 @@ def load_request_log(filename, leadin=10, leadout=1):
 
 
 
-def make_timeseries(requests, actions, buckets=1000):
+def make_timeseries(requests, actions, intervalsize):
     t_min = max(requests.t.min(), actions.t.min())
     t_max = min(requests.t.max(), actions.t.max())
-    bucketsize = (t_max - t_min) / buckets
+    bucketsize = intervalsize * 1000000000
     actions["bucket"] = ((actions.t - t_min) / bucketsize).astype("int64")
     actions["batch_size_sum"] = actions.batch_size * actions.batch_size
     requests["bucket"] = ((requests.t - t_min) / bucketsize).astype("int64")
     data = {
     "bucket": requests.bucket.unique()
     }
-    data["t"] = data["bucket"] * bucketsize
-    data["throughput"] = requests[(requests.result == 0) & (requests.deadline_met == True)].groupby("bucket").t.count() / (bucketsize / 1000000000)
+    data["t"] = data["bucket"] * intervalsize / 60.0  # time in minutes
+    data["throughput"] = requests.groupby("bucket").t.count() / intervalsize
+    data["goodput"] = requests[(requests.result == 0) & (requests.deadline_met == True)].groupby("bucket").t.count() / intervalsize
     data["batchsize"] = actions[(actions.action_type == 2)].groupby("bucket").batch_size_sum.sum() / actions[(actions.action_type == 2)].groupby("bucket").batch_size.sum()
-    data["coldstart"] = requests[requests.arrival_count == 0].groupby("bucket").is_coldstart.count()
-    data["coldmodel"] = requests[requests.arrival_count == 0].groupby("bucket").model_id.nunique()
+    data["coldstart"] = requests[(requests.result == 0) & (requests.arrival_count == 0)].groupby("bucket").is_coldstart.count()
+    data["warmstart"] = requests[(requests.result == 0) & (requests.arrival_count > 0)].groupby("bucket").is_coldstart.count()
+    data["coldmodel"] = requests[(requests.result == 0) & (requests.arrival_count == 0)].groupby("bucket").model_id.nunique()
+    data["models"] = requests.groupby("bucket").model_id.nunique()
+    data["latency_median"] = requests.groupby("bucket").latency.quantile(0.5)
+    data["latency_p99"] = requests.groupby("bucket").latency.quantile(0.99)
+    data["latency_max"] = requests.groupby("bucket").latency.max()
+    data["warmmodel"] = requests[(requests.result == 0) & (requests.arrival_count > 0)].groupby("bucket").model_id.nunique()
+
     datadf = pd.DataFrame(data)
     datadf = datadf.fillna(0)
     return datadf
 
 
-def process():
+def process(args):
+    inputdir = args.inputdir
+    outputdir = args.outputdir
 
     requestfile = "%s/clockwork_request_log.tsv" % (inputdir,)
     actionsfile = "%s/clockwork_action_log.tsv" % (inputdir,)
-    requests = load_request_log(requestfile)
-    actions = load_request_log(actionsfile)
-    #cdfdata = make_regular_cdf(actions, requests)
-    #taildata = make_tail_cdf(actions, requests)
-    timeseriesdata = make_timeseries(requests, actions)
-    #cdfdata.to_csv("%s/%s.tsv" % (outputdir, "client_cdf_data"), sep="\t", index=False)
-    #taildata.to_csv("%s/%s.tsv" % (outputdir, "client_tail_cdf_data"), sep="\t", index=False)
+    requests = load_log(requestfile, args.leadin, args.duration)
+    actions = load_log(actionsfile, args.leadin, args.duration)
+    cdfdata = make_regular_cdf(actions, requests)
+    taildata = make_tail_cdf(actions, requests)
+    timeseriesdata = make_timeseries(requests, actions, args.bucketsize)
+    cdfdata.to_csv("%s/%s.tsv" % (outputdir, "client_cdf_data"), sep="\t", index=False)
+    taildata.to_csv("%s/%s.tsv" % (outputdir, "client_tail_cdf_data"), sep="\t", index=False)
     timeseriesdata.to_csv("%s/%s.tsv" % (outputdir, "timeseries_data"), sep="\t", index=False)
 
 
 
 if __name__ == '__main__':
-    process()
+    args = parser.parse_args()
+    exit(process(args))
