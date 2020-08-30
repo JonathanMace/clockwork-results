@@ -2,20 +2,23 @@ import matplotlib.pyplot as plt
 import argparse
 import os
 
+# Create graph directory, relative to pwd
 expdir = os.path.dirname(os.path.realpath(__file__))
 graphdir = expdir + "/graphs/"
 if not os.path.exists(graphdir): os.makedirs(graphdir)
 
+# Argument parsing
 parser = argparse.ArgumentParser()
 parser.add_argument('-l', '--logdir', help='Path to the log files', \
 	type=str, required=True, dest='logdir')
 args = parser.parse_args()
 experiment_key = args.logdir.split("/")[-2]
 
+# Experiment settings
 exp_name = "slo-exp-1"
 model_name = "Resnet50-v2"
-distributions = ["poisson"] # ,"fixed-rate"]
-rates = [600, 1200, 2400] #, 4800]
+distributions = ["poisson"]
+rates = [600, 1200, 2400]
 num_models_vals = [12, 48]
 
 def get_lines_from_file(filename):
