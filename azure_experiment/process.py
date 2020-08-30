@@ -12,17 +12,40 @@ import seaborn as sns
 import warnings
 warnings.filterwarnings("ignore")
 
-# Data is on volta03
+parser = argparse.ArgumentParser(description='Process clockwork_request_log.tsv and clockwork_action_log.tsv')
+parser.add_argument('-i', "--inputdir", metavar="INPUTDIR", type=str, default="/local", help="Path to a directory containing clockwork_request_log.tsv and clockwork_action_log.tsv.  Uses /local by default")
+parser.add_argument('-o', "--outputdir", metavar="OUTPUTDIR", type=str, default=".", help="Directory to put the processed output.  Directory will be created if it does not exist.")
+parser.add_argument('-l', "--leadin", metavar="LEADIN", type=int, default=600, help="Exclude the first LEADIN seconds of data.  Default 600 (10 minutes).")
+parser.add_argument('-d', "--duration", metavar="DURATION", type=int, default=-1, help="Include the first DURATION seconds of data.  Set to -1 to include all data.  Default -1.")
+parser.add_argument('-b', "--bucketsize", metavar="BUCKETSIZE", type=int, default=60, help="Interval size for time series data.  Default 60 (1 minute).")
 
-inputdir = "."
-#inputdir = "/local/"
-outputdir = "."
+
+def load_log(filename, leadin, duration):
+    df = pd.read_csv(filename, sep="\t", header=0)
+    df = df.dropna()
+
+
+    leadin_ns = leadin * 1000000000
+    duration_ns = duration * 1000000000
+
+    t_min = df.t.min() + leadin_ns
+    t_max = df.t.max()
+    if duration != -1:
+        t_max = min(df.t.max(), t_min+duration_ns)
+
+    df = df[(df.t >= t_min) & (df.t <= t_max)]
+
+    print("Results: %f to %f" % (t_min / 1000000000, t_max / 1000000000))
+
+    return df
+
 
 def make_regular_cdf(actions, requests):
     num_points = 1000
     quantiles = np.linspace(0, 1, num=num_points)
 
     return make_cdf_data(actions, requests, quantiles)
+
 
 def make_tail_cdf(actions, requests):
     num_points = 1000
@@ -35,6 +58,7 @@ def make_tail_cdf(actions, requests):
     data["y"] = ys
 
     return data
+
 
 def make_cdf_data(actions, requests, quantiles):
 
@@ -76,136 +100,141 @@ def make_cdf_data(actions, requests, quantiles):
     return pd.DataFrame(data)
 
 
-
-def plot_request_latency_cdf(df):
-
-    make_cdf_data(df)
-
-    plt.clf()
-    ax = plt.gca()
-
-    for i in range(len(dfs)):
-        df = dfs[i]
-        slo = slos[i]
-
-        df["latency_ms"] = df.latency / 1000000.0
-
-        df["completion_error"] = 100 * df.latency / df.deadline
-
-        x = df.latency_ms.plot(kind='hist',cumulative=True,label=("%d SLO" % slo), density=True, histtype="step", bins=10000, ax=ax)
-        x.patches[i].set_xy(x.patches[i].get_xy()[:-1]) # PLT bug sets last point to 0; delete it
-
-    ax.legend().set_visible(True)
-    plt.title("Request completion time CDF (relative to deadline)")
-    plt.xlabel("Completion time (as % of deadline)")
-    plt.ylabel("CDF")
-    plt.xscale("log")
-    plt.savefig("%s/%s.pdf" % (outputdir, "client_latency_cdf"))
-
-    num_points = 1000
-    num_elements = 10000000000000
-    for i in range(len(dfs)):
-        num_elements = min(len(df), num_elements)
-
-    quantiles = 1 - 1 / np.logspace(0, np.log10(num_elements), num=num_points)
-    ys = np.linspace(0, np.log10(num_elements), num=num_points)
-
-
-    data = {
-        "y": ys, 
-        "quantile": quantiles,    
-    }
-
-    toplot = []
-    for i in range(len(dfs)):
-        df = dfs[i]
-        series = "SLO-%d" % slos[i]
-        df["latency_ms"] = df.latency / 1000000.0
-        data[series] = df.latency_ms.quantile(quantiles)
-        toplot.append(series)
-
-
-    taildata = pd.DataFrame(data)
-
-    print(taildata.columns)
-
-
-    def format_fn(tick_val, tick_pos):
-        percentile = (100 - math.pow(10, 2-tick_val))
-        return "%s" % str(percentile)
-
-    plt.clf()
-    ax = plt.gca()
-
-    ax.yaxis.set_major_formatter(FuncFormatter(format_fn))
-    ax.yaxis.set_major_locator(MaxNLocator(integer=True))
-
-    for v in toplot:
-        taildata.plot(kind='line',y='y', x=v, title=v, ax=ax)
-
-    plt.title("Request Latency CDF, tail")
-    plt.ylabel("Percentile")
-    plt.xlabel("Request Latency (ms)")
-    plt.xscale("log")
-    plt.savefig("%s/%s.pdf" % (outputdir, "client_latency_cdf_tail"))
-
-    taildata.to_csv("%s/%s.tsv" % (outputdir, "client_tail_cdf_data"), sep="\t", index=False)
-
-
-
-
-def load_request_log(filename, leadin=10, leadout=1):
-    df = pd.read_csv(filename, sep="\t", header=0)
-    df = df.dropna()
-
-
-    leadin_ns = 60 * leadin * 1000000000
-    leadout_ns = 60 * leadout * 1000000000
-
-    t_min = df.t.min() + leadin_ns
-    t_max = df.t.max() - leadout_ns
-    df = df[(df.t >= t_min) & (df.t <= t_max)]
-
-    print("Results: %f to %f" % (t_min / 1000000000, t_max / 1000000000))
-
-    return df
-
-
-
-def make_timeseries(requests, actions, buckets=1000):
+def make_timeseries(requests, actions, intervalsize):
     t_min = max(requests.t.min(), actions.t.min())
     t_max = min(requests.t.max(), actions.t.max())
-    bucketsize = (t_max - t_min) / buckets
+    bucketsize = intervalsize * 1000000000
     actions["bucket"] = ((actions.t - t_min) / bucketsize).astype("int64")
     actions["batch_size_sum"] = actions.batch_size * actions.batch_size
     requests["bucket"] = ((requests.t - t_min) / bucketsize).astype("int64")
     data = {
     "bucket": requests.bucket.unique()
     }
-    data["t"] = data["bucket"] * bucketsize
-    data["throughput"] = requests[(requests.result == 0) & (requests.deadline_met == True)].groupby("bucket").t.count() / (bucketsize / 1000000000)
+    data["t"] = data["bucket"] * intervalsize / 60.0  # time in minutes
+    data["throughput"] = requests.groupby("bucket").t.count() / intervalsize
+    data["goodput"] = requests[(requests.result == 0) & (requests.deadline_met == True)].groupby("bucket").t.count() / intervalsize
     data["batchsize"] = actions[(actions.action_type == 2)].groupby("bucket").batch_size_sum.sum() / actions[(actions.action_type == 2)].groupby("bucket").batch_size.sum()
-    data["coldstart"] = requests[requests.arrival_count == 0].groupby("bucket").is_coldstart.count()
-    data["coldmodel"] = requests[requests.arrival_count == 0].groupby("bucket").model_id.nunique()
+    data["coldstart"] = requests[(requests.result == 0) & (requests.arrival_count == 0)].groupby("bucket").is_coldstart.count() / intervalsize
+    data["warmstart"] = requests[(requests.result == 0) & (requests.arrival_count > 0)].groupby("bucket").is_coldstart.count() / intervalsize
+    data["coldmodel"] = requests[(requests.result == 0) & (requests.arrival_count == 0)].groupby("bucket").model_id.nunique()
+    data["models"] = requests.groupby("bucket").model_id.nunique()
+    data["latency_median"] = requests.groupby("bucket").latency.quantile(0.5)
+    data["latency_p99"] = requests.groupby("bucket").latency.quantile(0.99)
+    data["latency_max"] = requests.groupby("bucket").latency.max()
+    data["warmmodel"] = requests[(requests.result == 0) & (requests.arrival_count > 0)].groupby("bucket").model_id.nunique()
+
     datadf = pd.DataFrame(data)
     datadf = datadf.fillna(0)
     return datadf
 
 
-def process():
+def plot_regular_cdf(df, outputfile):
+    plt.clf()
+    ax = plt.gca()
+
+    df.plot(kind='line',y='quantile', x="latency", ax=ax)
+    plt.title("Request Latency CDF")
+    plt.ylabel("Percentile")
+    plt.xlabel("Request Latency (nanos)")
+    plt.savefig(outputfile)
+
+
+def plot_tail_cdf(df, outputfile):
+    plt.clf()
+    ax = plt.gca()
+
+    def format_fn(tick_val, tick_pos):
+        percentile = (100 - math.pow(10, 2-tick_val))
+        return "%s" % str(percentile)
+
+    ax.yaxis.set_major_formatter(FuncFormatter(format_fn))
+    ax.yaxis.set_major_locator(MaxNLocator(integer=True))
+
+    df.plot(kind='line',y='y', x="latency", ax=ax)
+    plt.title("Request Latency CDF")
+    plt.ylabel("Percentile")
+    plt.xlabel("Request Latency (nanos)")
+    plt.savefig(outputfile)
+
+
+def plot_throughput(df, outputfile):
+    plt.clf()
+    ax = plt.gca()
+    df.plot(kind='line',x='t',y='goodput',ax=ax)
+    df.plot(kind='line',x='t',y='throughput',ax=ax)
+    plt.title("Throughput & Goodput")
+    plt.xlabel("Time (min)")
+    plt.ylabel("Requests/second")
+    plt.savefig(outputfile)
+
+
+def plot_latency(df, outputfile):
+    plt.clf()
+    ax = plt.gca()
+    df.plot(kind='line',x='t',y='latency_median',ax=ax)
+    df.plot(kind='line',x='t',y='latency_p99',ax=ax)
+    df.plot(kind='line',x='t',y='latency_max',ax=ax)
+    plt.title("Request Latency")
+    plt.xlabel("Time (min)")
+    plt.ylabel("Latency (ns)")
+    plt.savefig(outputfile)
+
+
+def plot_batchsize(df, outputfile):
+    plt.clf()
+    ax = plt.gca()
+    df.plot(kind='line',x='t',y='batchsize',ax=ax)
+    plt.title("Mean Batchsize")
+    plt.xlabel("Time (min)")
+    plt.ylabel("Batchsize")
+    plt.savefig(outputfile)
+
+
+def plot_coldmodels(df, outputfile):
+    plt.clf()
+    ax = plt.gca()
+    df.plot(kind='line',x='t',y='coldmodel',ax=ax)
+    plt.title("Cold Models")
+    plt.xlabel("Time (min)")
+    plt.ylabel("# Cold Models")
+    plt.savefig(outputfile)
+
+
+def plot_coldstarts(df, outputfile):
+    plt.clf()
+    ax = plt.gca()
+    df.plot(kind='line',x='t',y='coldstart',ax=ax)
+    plt.title("Cold Starts")
+    plt.xlabel("Time (min)")
+    plt.ylabel("# Cold Starts")
+    plt.savefig(outputfile)
+
+
+
+def process(args):
+    inputdir = args.inputdir
+    outputdir = args.outputdir
 
     requestfile = "%s/clockwork_request_log.tsv" % (inputdir,)
     actionsfile = "%s/clockwork_action_log.tsv" % (inputdir,)
-    requests = load_request_log(requestfile)
-    actions = load_request_log(actionsfile)
-    #cdfdata = make_regular_cdf(actions, requests)
-    #taildata = make_tail_cdf(actions, requests)
-    timeseriesdata = make_timeseries(requests, actions)
-    #cdfdata.to_csv("%s/%s.tsv" % (outputdir, "client_cdf_data"), sep="\t", index=False)
-    #taildata.to_csv("%s/%s.tsv" % (outputdir, "client_tail_cdf_data"), sep="\t", index=False)
+    requests = load_log(requestfile, args.leadin, args.duration)
+    actions = load_log(actionsfile, args.leadin, args.duration)
+    cdfdata = make_regular_cdf(actions, requests)
+    taildata = make_tail_cdf(actions, requests)
+    timeseriesdata = make_timeseries(requests, actions, args.bucketsize)
+    cdfdata.to_csv("%s/%s.tsv" % (outputdir, "client_cdf_data"), sep="\t", index=False)
+    taildata.to_csv("%s/%s.tsv" % (outputdir, "client_tail_cdf_data"), sep="\t", index=False)
     timeseriesdata.to_csv("%s/%s.tsv" % (outputdir, "timeseries_data"), sep="\t", index=False)
 
+    plot_tail_cdf(taildata, "%s/%s.pdf" % (args.outputdir, "cdf_latency_magnified"))
+    plot_regular_cdf(cdfdata, "%s/%s.pdf" % (args.outputdir, "cdf_latency"))
+    plot_throughput(timeseriesdata, "%s/%s.pdf" % (args.outputdir, "timeseries_throughput"))
+    plot_latency(timeseriesdata, "%s/%s.pdf" % (args.outputdir, "timeseries_latency"))
+    plot_batchsize(timeseriesdata, "%s/%s.pdf" % (args.outputdir, "timeseries_batchsize"))
+    plot_coldmodels(timeseriesdata, "%s/%s.pdf" % (args.outputdir, "timeseries_coldmodels"))
+    plot_coldstarts(timeseriesdata, "%s/%s.pdf" % (args.outputdir, "timeseries_coldstarts"))
 
 
 if __name__ == '__main__':
-    process()
+    args = parser.parse_args()
+    exit(process(args))
