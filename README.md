@@ -67,7 +67,7 @@ The experiment uses the following three files:
 * `maf-exps/maf-exp-3/run.sh` is the main experiment script, and
 * `maf-exps/maf-exp-3/generates_stats.py` is the script to generate the final stats.
 
-### Run Experiment and Generate Graph (3 Hours)
+### Run Experiment and Generate Stats (3 Hours)
 
 To obtain the left graph in Figure 7, follow these steps:
 
@@ -83,3 +83,8 @@ To obtain the left graph in Figure 7, follow these steps:
 * Generate stats using `python3 generate_stats.py -l [LOGDIR]`.
 	* For example, `python3 generate_stats.py -l /local/cloclwork/slo-exp-1/logs/2020-05-22-19-34-27/`.
 	* Stats generation takes roughly 5 minutes.
+	* The stats are stored in `stats.tsv` and ` stats_transposed.tsv` files
+
+### Parsing Stats
+
+TODO
