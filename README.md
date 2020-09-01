@@ -89,25 +89,25 @@ To obtain the left graph in Figure 7, follow these steps:
 
 File `[LOGDIR]/stats_transposed.tsv` contains a table in the following form:
 
-`0	1
-models	2444.0	2444.0
-n_gpus	20.0	20.0
-min_throughput	4835.0	760.0
-max_throughput	8049.0	8052.0
-median_throughput	6119.0	6118.5
-total_successful	20501366.0	20522110.0
-total_unsuccessful	75194.0	62525.0
-max_unsuccessful	115.0	170.0
-total_slo_violations	145.0	0.0
-max_slo_violations	25.0	
-mean_throughput	6194.628564538235	6194.5224270689
-mean_goodput	6171.991209203724	6175.7068146107495
-avg_cold_models_each_min	1041.375	1041.625
-cold_requests_%	1.1758476635550354	1.179909189548418
-p50_lcy_ms	2.851071	2.889489
-p99_lcy_ms	11.02145	12.108310120000013
-p99.9_lcy_ms	20.005127	25.779250732002065
-p99.99_lcy_ms	20.306911540499687	36.930650823196785
-p100_lcy_ms	92.65693	81.168453
-avg_batch_size	1.096844890914413	1.0961553346335593
-underfull_batch	0.0	0.0`
+				0	1
+		models	2444.0	2444.0
+		n_gpus	20.0	20.0
+		min_throughput	4835.0	760.0
+		max_throughput	8049.0	8052.0
+		median_throughput	6119.0	6118.5
+		total_successful	20501366.0	20522110.0
+		total_unsuccessful	75194.0	62525.0
+		max_unsuccessful	115.0	170.0
+		total_slo_violations	145.0	0.0
+		max_slo_violations	25.0	
+		mean_throughput	6194.628564538235	6194.5224270689
+		mean_goodput	6171.991209203724	6175.7068146107495
+		avg_cold_models_each_min	1041.375	1041.625
+		cold_requests_%	1.1758476635550354	1.179909189548418
+		p50_lcy_ms	2.851071	2.889489
+		p99_lcy_ms	11.02145	12.108310120000013
+		p99.9_lcy_ms	20.005127	25.779250732002065
+		p99.99_lcy_ms	20.306911540499687	36.930650823196785
+		p100_lcy_ms	92.65693	81.168453
+		avg_batch_size	1.096844890914413	1.0961553346335593
+		underfull_batch	0.0	0.0
