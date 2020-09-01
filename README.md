@@ -57,7 +57,7 @@ Same as that for Section 6.3 (above), except that inputs in this experiment are 
 
 ### Machines
 
-Same as that for Section 6.3 (above).
+Same as that for Section 6.3 (above), except that ten worker machines are needed.
 
 ### Experiment Scripts
 
@@ -119,3 +119,7 @@ In the paper, we report the following attributes:
 3. **Missed SLO**, which is reported in the row labeled `total_slo_violations`,
 4. **P50**, which is the 50th percentile latency and is reported in the row labeled `p50_lcy_ms`,
 5. **P99.99**, which is the 99.99th percentile latency and is reported in the row labeled `p99.99_lcy_ms`.
+
+### Other Information
+
+Unlike in the paper, the Azure trace was scaled down by 0.625x and scaled up by 1.5x. This is to compensate for the new updated Azure trace with higher request rates.
