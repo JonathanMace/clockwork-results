@@ -122,4 +122,4 @@ In the paper, we report the following attributes:
 
 ### Other Information
 
-Unlike in the paper, the Azure trace was scaled down by 0.625x and scaled up by 1.5x. This is to compensate for the new updated Azure trace with higher request rates.
+Unlike in the paper, the Azure trace was scaled down by 0.625x (and not scaled up by 1.5x). Note that this difference is only to compensate for the new updated Azure trace with higher request rates, it does not alter the workload on the servers.
