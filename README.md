@@ -49,6 +49,40 @@ To obtain the left graph in Figure 7, follow these steps:
 
 The setup and procedure is exactly same as that of Section 6.3 experiments (above). Simply relpace `slo-exp-1` with `slo-exp-2` everywhere.
 
+## Section 6.5: Is Clockwork Predictable? Clockwork with realistic workloads and Predictable executions
+
+### Environment Variables
+
+Same as that for Section 6.3 (above), except that inputs in this experiment are generated on the controller side, and therefore, we set the environment variable `CLOCKWORK_DISABLE_INPUTS` to 1.
+
+### Machines
+
+Same as that for Section 6.3 (above).
+
+### Experiment Scripts
+
+The experiment uses the following three files:
+
+* `maf-exps/maf-exp-1-and-2/run_in_background.sh` executes `run.sh` in the background,
+* `maf-exps/maf-exp-1-and-2/run.sh` is the main experiment script, and
+* `maf-exps/maf-exp-1-and-2/process.py` is the main plotting script.
+
+### Run Experiment and Generate Graphs (3 Hours)
+
+To obtain the graphs in Figures 8 and 9, follow these steps:
+
+* Make sure the environment variables and the machines are setup as described above
+* Go to the experiment directory: `cd maf-exps/maf-exp-1-and-2/`.
+* Start the experiment: `./run_in_background.sh`.
+* Process logs are stored at `/local/clockwork/maf-exp-1-and-2/log/[YYYY]-[MM]-[DD]-[HH]-[mm]-[ss]`.
+* Check the progress of the experiment by tailing the `run.log` file in the log directory.
+* The experiment takes roughly 3 hours. It is over once `run.log` has output `Exiting`.
+* Generate graphs using `python3 process.py -i [LOGDIR] -o [OUTPUTDIR]`.
+
+### Other Information
+
+While Figures 8 and 9 in the paper report results from an 8-hour experiment, a 2-hour experiment should be sufficient to infer the same set of trends.
+
 ## Section 6.5: Is Clockwork Predictable? Tighter SLOs at Larger Scale
 
 ### Environment Variables
