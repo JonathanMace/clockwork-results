@@ -19,6 +19,8 @@ The experiments assume that each worker is correctly configured, i.e., the Clock
 
 The experiments also assume that a password-free SSH connection can be set up to execute commands on each machine remotely. For example, if your username is `alice`, and `cluster01` is one of the worker machines, then `ssh -o StrictHostKeyChecking=no -l alice cluster01 "${CLOCKWORK_BUILD}/worker"` should seamlessly start the `worker` process on machine `cluster01`.
 
+In general, before starting each experiment, update `client`, `controller`, `workers`, and `username` variables in all files of type `./[EXPDIR]/run.sh` (see the table below) with the appropriate hostnames and username.
+
 ### Software Dependencies
 
 The data analysis and plotting scripts are written in Python. They require `Python 3.x` and depend on `numpy`, `panda`, `matplotlib`, and `seaborn` libraries.
@@ -31,7 +33,7 @@ The data analysis and plotting scripts are written in Python. They require `Pyth
 
 The repository is structured based on the Evaluation section in the paper. The following table summarizes different experiments in the paper and the directory containing the respective experiment scripts. The subsequent sections in this README explain the experiment in detail.
 
-| Experiment Name / Section / Paragraph | Related Figures | Scripts Location |
+| Experiment Name / Section / Paragraph | Related Figures | Experiment Directory |
 | :------------- | :---------- | :----------- |
 | 6.1. How does Clockwork Compare? | Figure 5 | `./single-worker-exp/baseline-comparison/` |
 | 6.2. Does Clockwork Scale Up? | Figure 6 | `./single-worker-exp/bursty_experiment/` |
@@ -66,10 +68,9 @@ Experiment scripts:
 Experiment steps:
 
 * Go to the experiment directory: `cd ./slo-exps/slo-exp-1/`
-* Update `client`, `controller`, `workers`, and `username` variables in `./slo-exps/slo-exp-1/run.sh` with the appropriate hostnames and username
 * Start the experiment: `./run_in_background.sh`
 * The log directory for all machines is set to `/local/clockwork/slo-exp-1/log/[TIMESTAMP]`
-	* `[TIMESTAMP]` is the experiment start time and is formatted as `[YYYY]-[MM]-[DD]-[HH]-[mm]-[ss]`
+	<!--* `[TIMESTAMP]` is the experiment start time and is formatted as `[YYYY]-[MM]-[DD]-[HH]-[mm]-[ss]`-->
 * Check the progress of the experiment: `tail -f /local/cloclwork/slo-exp-1/logs/[TIMESTAMP]/run.log`
 * The experiment is over once `run.log` has output `Exiting` (the experiment duration is roughly 40 minutes)
 
@@ -97,10 +98,8 @@ Experiment scripts:
 Experiment steps:
 
 * Go to the experiment directory: `cd ./maf-exps/maf-exp-1-and-2/`
-* Update `client`, `controller`, `workers`, and `username` variables in `./maf-exps/maf-exp-1-and-2/run.sh` with the appropriate hostnames and username
 * Start the experiment: `./run_in_background.sh`
 * The log directory for all machines is set to `/local/clockwork/maf-exp-1-and-2/log/[TIMESTAMP]`
-	* `[TIMESTAMP]` is the experiment start time and is formatted as `[YYYY]-[MM]-[DD]-[HH]-[mm]-[ss]`
 * Check the progress of the experiment: `tail -f /local/cloclwork/maf-exp-1-and-2/logs/[TIMESTAMP]/run.log`
 * The experiment is over once `run.log` has output `Exiting`
 
@@ -124,21 +123,15 @@ Experiment scripts:
 
 Experiment steps:
 
-* Make sure the environment variables and the machines are setup as described above
-* Go to the experiment directory: `cd maf-exps/maf-exp-3/`.
-* Start the experiment: `./run_in_background.sh`.
-* Process logs are stored at `/local/clockwork/maf-exp-3/log/[YYYY]-[MM]-[DD]-[HH]-[mm]-[ss]`.
-	* The timestamp `[YYYY]-[MM]-[DD]-[HH]-[mm]-[ss]` denotes the experiment start time.
-	* An example log directory is `/local/cloclwork/maf-exp-3/logs/2020-05-22-19-34-27/`.
-* Check the progress of the experiment by tailing the `run.log` file in the log directory.
-	* For example, use: `tail -f /local/cloclwork/maf-exp-3/logs/2020-05-22-19-34-27/run.log`.
-* The experiment takes roughly 40 minutes. It is over once `run.log` has output `Exiting`.
-* Generate stats using `python3 generate_stats.py -l [LOGDIR]`.
-	* For example, `python3 generate_stats.py -l /local/cloclwork/slo-exp-1/logs/2020-05-22-19-34-27/`.
-	* Stats generation takes roughly 10 minutes.
-	* The stats are stored in files `[LOGDIR]/stats.tsv` and `[LOGDIR]/stats_transposed.tsv`.
+* Go to the experiment directory: `cd ./maf-exps/maf-exp-3/`
+* Start the experiment: `./run_in_background.sh`
+* The log directory for all machines is set to `/local/clockwork/maf-exp-1-and-2/log/[TIMESTAMP]`
+* Check the progress of the experiment: `tail -f /local/cloclwork/maf-exp-3/logs/2020-05-22-19-34-27/run.log`
+* The experiment is over once `run.log` has output `Exiting`
 
-File `[LOGDIR]/stats_transposed.tsv` contains a table in the following form:
+The experiment takes roughly 40 minutes. Once the experiment is over, generate aggregate statistics using `python3 generate_stats.py -l /local/cloclwork/slo-exp-1/logs/[TIMESTAMP]/`. This takes roughly 10 minutes. The results are stored in files `/local/cloclwork/slo-exp-1/logs/[TIMESTAMP]/stats.tsv` and `/local/cloclwork/slo-exp-1/logs/[TIMESTAMP]/stats_transposed.tsv` (both of which contain the same data, differently represented).
+
+For example, file `/local/cloclwork/slo-exp-1/logs/[TIMESTAMP]/stats_transposed.tsv` contains a table in the following form:
 
 			0	1
 	models	2444.0	2444.0
