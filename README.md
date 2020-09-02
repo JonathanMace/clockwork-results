@@ -23,6 +23,10 @@ The experiments also assume that a password-free SSH connection can be set up to
 
 The data analysis and plotting scripts are written in Python. They require `Python 3.x` and depend on `numpy`, `panda`, `matplotlib`, and `seaborn` libraries.
 
+### Workloads
+
+==TODO== 
+
 ### Organization
 
 The repository is structured based on the Evaluation section in the paper. The following table summarizes different experiments in the paper and the directory containing the respective experiment scripts. The subsequent sections in this README explain the experiment in detail.
@@ -36,7 +40,17 @@ The repository is structured based on the Evaluation section in the paper. The f
 | 6.5. Is Clockwork Predictable? Paragraphs *Clockwork with realistic workloads* and *Predictable executions*. | Figures 8 and 9| `./maf-exps/maf-exp-1-and-2/` |
 | 6.5. Is Clockwork Predictable? Paragraph *Tighter SLOs at large scale*. | Table | `./maf-exps/maf-exp-3/` |
 
-## Section 6.3: How Low Can Clockwork Go?
+## Section 6.1: How does Clockwork Compare?
+
+==TODO==
+
+## Section 6.2: Does Clockwork Scale Up?
+
+==TODO==
+
+## Section 6.3 and 6.4
+
+### *How Low Can Clockwork Go?*
 
 Requirements:
 
@@ -60,60 +74,55 @@ Experiment steps:
 * The experiment is over once `run.log` has output `Exiting` (the experiment duration is roughly 40 minutes)
 
 The experiment scripts copies back all necessary logs from other machines to the local log directory. Thus, in order to plot the graphs, simply run `python3 plotter.py -l /local/clockwork/slo-exp-1/log/[TIMESTAMP]`. Plotting takes Aroughly 10 minutes. The final graph used in Figure 7 (Left) is generated at `./slo-exps/slo-exp-1/graphs/`.
-## Section 6.4: Can Clockwork Isolate Performance?
+
+### *Can Clockwork Isolate Performance?*
 
 The requirements and procedure are exactly same as that of Section 6.3 experiments (above). Simply replace `slo-exp-1` with `slo-exp-2` everywhere. The final graph used in Figure 7 (Right) is generated at `./slo-exps/slo-exp-2/graphs/`.
 
-## Section 6.5: Is Clockwork Predictable? Clockwork with realistic workloads and Predictable executions
+## Section 6.5: Is Clockwork Predictable?
+
+### *Clockwork with realistic workloads* and *Predictable executions*
 
 Requirements:
 
 * `CLOCKWORK_DISABLE_INPUTS = 1`
 * six workers
 
-The experiment uses the following three files:
+Experiment scripts:
 
-* `maf-exps/maf-exp-1-and-2/run_in_background.sh` executes `run.sh` in the background,
-* `maf-exps/maf-exp-1-and-2/run.sh` is the main experiment script, and
-* `maf-exps/maf-exp-1-and-2/process.py` is the main plotting script.
+* `./maf-exps/maf-exp-1-and-2/run.sh` is the main experiment script
+* `./maf-exps/maf-exp-1-and-2/run_in_background.sh` executes `run.sh` in the background
+* `./maf-exps/maf-exp-1-and-2/process.py` is the main plotting script
 
-### Run Experiment and Generate Graphs (3 Hours)
+Experiment steps:
 
-To obtain the graphs in Figures 8 and 9, follow these steps:
+* Go to the experiment directory: `cd ./maf-exps/maf-exp-1-and-2/`
+* Update `client`, `controller`, `workers`, and `username` variables in `./maf-exps/maf-exp-1-and-2/run.sh` with the appropriate hostnames and username
+* Start the experiment: `./run_in_background.sh`
+* The log directory for all machines is set to `/local/clockwork/maf-exp-1-and-2/log/[TIMESTAMP]`
+	* `[TIMESTAMP]` is the experiment start time and is formatted as `[YYYY]-[MM]-[DD]-[HH]-[mm]-[ss]`
+* Check the progress of the experiment: `tail -f /local/cloclwork/maf-exp-1-and-2/logs/[TIMESTAMP]/run.log`
+* The experiment is over once `run.log` has output `Exiting`
 
-* Make sure the environment variables and the machines are setup as described above
-* Go to the experiment directory: `cd maf-exps/maf-exp-1-and-2/`.
-* Start the experiment: `./run_in_background.sh`.
-* Process logs are stored at `/local/clockwork/maf-exp-1-and-2/log/[YYYY]-[MM]-[DD]-[HH]-[mm]-[ss]`.
-* Check the progress of the experiment by tailing the `run.log` file in the log directory.
-* The experiment takes roughly 3 hours. It is over once `run.log` has output `Exiting`.
-* Generate graphs using `python3 process.py -i [LOGDIR] -o [OUTPUTDIR]`.
+The experiment duration can be changed by modifying the `timeout_duration` variable in `./maf-exps/maf-exp-1-and-2/run.sh`. Currently, it is set to `140m` to account for the experiment duration (roughly 2 hours) and the experiment setup/teardown time (roughly 20 minutes). Althopugh Figures 8 and 9 in the paper report results from an 8-hour experiment, a 2-hour experiment should be sufficient to infer the same set of trends.
 
-### Other Information
+==TODO==: How to plot paper-like graphs?
+<!--* Generate graphs using `python3 process.py -i [LOGDIR] -o [OUTPUTDIR]`.-->
 
-While Figures 8 and 9 in the paper report results from an 8-hour experiment, a 2-hour experiment should be sufficient to infer the same set of trends.
+### *Tighter SLOs at Larger Scale*
 
-## Section 6.5: Is Clockwork Predictable? Tighter SLOs at Larger Scale
+Requirements:
 
-### Environment Variables
+* `CLOCKWORK_DISABLE_INPUTS = 1`
+* ten workers
 
-Same as that for Section 6.3 (above), except that inputs in this experiment are generated on the worker side, and therefore, we set the environment variable `CLOCKWORK_DISABLE_INPUTS` to 1.
+Experiment scripts:
 
-### Machines
+* `maf-exps/maf-exp-3/run.sh` is the main experiment script
+* `maf-exps/maf-exp-3/run_in_background.sh` executes `run.sh` in the background
+* `maf-exps/maf-exp-3/generates_stats.py` is the script to generate the final stats
 
-Same as that for Section 6.3 (above), except that ten worker machines are needed.
-
-### Experiment Scripts
-
-The experiment uses the following three files:
-
-* `maf-exps/maf-exp-3/run_in_background.sh` executes `run.sh` in the background,
-* `maf-exps/maf-exp-3/run.sh` is the main experiment script, and
-* `maf-exps/maf-exp-3/generates_stats.py` is the script to generate the final stats.
-
-### Run Experiment and Generate Stats (3 Hours)
-
-To obtain the left graph in Figure 7, follow these steps:
+Experiment steps:
 
 * Make sure the environment variables and the machines are setup as described above
 * Go to the experiment directory: `cd maf-exps/maf-exp-3/`.
@@ -128,8 +137,6 @@ To obtain the left graph in Figure 7, follow these steps:
 	* For example, `python3 generate_stats.py -l /local/cloclwork/slo-exp-1/logs/2020-05-22-19-34-27/`.
 	* Stats generation takes roughly 10 minutes.
 	* The stats are stored in files `[LOGDIR]/stats.tsv` and `[LOGDIR]/stats_transposed.tsv`.
-
-### Parsing Stats
 
 File `[LOGDIR]/stats_transposed.tsv` contains a table in the following form:
 
@@ -163,7 +170,5 @@ In the paper, we report the following attributes:
 3. **Missed SLO**, which is reported in the row labeled `total_slo_violations`,
 4. **P50**, which is the 50th percentile latency and is reported in the row labeled `p50_lcy_ms`,
 5. **P99.99**, which is the 99.99th percentile latency and is reported in the row labeled `p99.99_lcy_ms`.
-
-### Other Information
 
 Unlike in the paper, the Azure trace was scaled down by 0.625x (and not scaled up by 1.5x). Note that this difference is only to compensate for the new updated Azure trace with higher request rates, it does not alter the workload on the servers.
