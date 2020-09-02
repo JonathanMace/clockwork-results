@@ -1,65 +1,75 @@
 # Clockwork Experiments
 
-## Section 6.3: How Low Can Clockwork Go?
+## Setup
 
 ### Environment Variables
 
-The experiment script assumes that
+The experiment scripts assume the following environment variables:
 
-* `CLOCKWORK_BUILD` points to the location of the Clockwork build directory,
-* `CLOCKWORK_MODEL_DIR` points to the location of the modelzoo (e.g. `clockwork-modelzoo-volta`), and
-* `CLOCKWORK_DISABLE_INPUTS` is not set to 1, i.e., client-side sending of inputs is enabled.
+* `CLOCKWORK_BUILD` points to the location of the Clockwork build directory
+* `CLOCKWORK_MODEL_DIR` points to the location of the modelzoo (e.g. `clockwork-modelzoo-volta`)
+* `CLOCKWORK_DISABLE_INPUTS` denotes whether inputs are generated at the client
+	* If set to `1`, inputs are not generated at clients, but at the controller or at the workers
 
 ### Machines
 
-The experiment script assumes that
+Clockwork relies on three main processes: `client`, `controller`, and `worker`, which we run on separate machines. Typical configuration consists of one client, one controller, and one or more workers each with at least one [NVIDIA TESLA V100 GPU](https://images.nvidia.com/content/technologies/volta/pdf/tesla-volta-v100-datasheet-letter-fnl-web.pdf). We specify the number of workers and GPUs required for each experiment in the respective experiment section.
 
-* there are at least six worker machines with at least one compatible GPU in each machine;
-* Some of these values can be checked by running the Clockwork profiler with:
-* the worker machines are correctly configured, i.e., the Clockwork profiler invoked using `./profile [check]` does not report any failures
-* the controller and client processes do not require GPUs (while we run these on separate machines, this is not absolutely necessary); and
-* the user (specified by `username` in the `run.sh` script) can `ssh` into all machines without requiring a password.
+The experiments assume that each worker is correctly configured, i.e., the Clockwork profiler invoked using `./profile [check]` does not report any failures, and that `CLOCKWORK_BUILD` points to the location of the Clockwork build directory containing the `worker` process binary.
 
-### Experiment Scripts
+The experiments also assume that a password-free SSH connection can be set up to execute commands on each machine remotely. For example, if your username is `alice`, and `cluster01` is one of the worker machines, then `ssh -o StrictHostKeyChecking=no -l alice cluster01 "${CLOCKWORK_BUILD}/worker"` should seamlessly start the `worker` process on machine `cluster01`.
 
-The experiment uses the following three files:
+### Software Dependencies
 
-* `slo-exps/slo-exp-1/run_in_background.sh` executes `run.sh` in the background,
-* `slo-exps/slo-exp-1/run.sh` is the main experiment script, and
-* `slo-exps/slo-exp-1/plotter.py` is the main plotting script.
+The data analysis and plotting scripts are written in Python. They require `Python 3.x` and depend on `numpy`, `panda`, `matplotlib`, and `seaborn` libraries.
 
-### Run Experiment and Generate Graph (1 Hour)
+### Organization
 
-To obtain the left graph in Figure 7, follow these steps:
+The repository is structured based on the Evaluation section in the paper. The following table summarizes different experiments in the paper and the directory containing the respective experiment scripts. The subsequent sections in this README explain the experiment in detail.
 
-* Make sure the environment variables and the machines are setup as described above
-* Go to the experiment directory: `cd slo-exps/slo-exp-1/`.
-* Start the experiment: `./run_in_background.sh`.
-* Process logs are stored at `/local/clockwork/slo-exp-1/log/[YYYY]-[MM]-[DD]-[HH]-[mm]-[ss]`.
-	* The timestamp `[YYYY]-[MM]-[DD]-[HH]-[mm]-[ss]` denotes the experiment start time.
-	* An example log directory is `/local/cloclwork/slo-exp-1/logs/2020-05-22-19-34-27/`.
-* Check the progress of the experiment by tailing the `run.log` file in the log directory.
-	* For example, use: `tail -f /local/cloclwork/slo-exp-1/logs/2020-05-22-19-34-27/run.log`.
-* The experiment takes roughly 40 minutes. It is over once `run.log` has output `Exiting`.
-* Plot graphs using `python3 plotter.py -l [LOGDIR]`.
-	* For example, `python3 plotter.py -l /local/cloclwork/slo-exp-1/logs/2020-05-22-19-34-27/`.
-	* Plotting takes roughly 10 minutes.
+| Experiment Name / Section / Paragraph | Related Figures | Scripts Location |
+| :------------- | :---------- | :----------- |
+| 6.1. How does Clockwork Compare? | Figure 5 | `./single-worker-exp/baseline-comparison/` |
+| 6.2. Does Clockwork Scale Up? | Figure 6 | `./single-worker-exp/bursty_experiment/` |
+| 6.3. How Low Can Clockwork Go? | Figure 7 (Left) | `./slo-exps/slo-exp-1/` |
+| 6.4. Can Clockwork Isolate Performance? | Figure 7 (Right) | `./slo-exps/slo-exp-2./` |
+| 6.5. Is Clockwork Predictable? Paragraphs *Clockwork with realistic workloads* and *Predictable executions*. | Figures 8 and 9| `./maf-exps/maf-exp-1-and-2/` |
+| 6.5. Is Clockwork Predictable? Paragraph *Tighter SLOs at large scale*. | Table | `./maf-exps/maf-exp-3/` |
 
+## Section 6.3: How Low Can Clockwork Go?
+
+Requirements:
+
+* `CLOCKWORK_DISABLE_INPUTS = 1`
+* six workers
+
+Experiment scripts:
+
+* `./slo-exps/slo-exp-1/run.sh` is the main experiment script
+* `./slo-exps/slo-exp-1/run_in_background.sh` executes `run.sh` in the background
+* `./slo-exps/slo-exp-1/plotter.py` is the main plotting script
+
+Experiment steps:
+
+* Go to the experiment directory: `cd ./slo-exps/slo-exp-1/`
+* Update `client`, `controller`, `workers`, and `username` variables in `./slo-exps/slo-exp-1/run.sh` with the appropriate hostnames and username
+* Start the experiment: `./run_in_background.sh`
+* The log directory for all machines is set to `/local/clockwork/slo-exp-1/log/[TIMESTAMP]`
+	* `[TIMESTAMP]` is the experiment start time and is formatted as `[YYYY]-[MM]-[DD]-[HH]-[mm]-[ss]`
+* Check the progress of the experiment: `tail -f /local/cloclwork/slo-exp-1/logs/[TIMESTAMP]/run.log`
+* The experiment is over once `run.log` has output `Exiting` (the experiment duration is roughly 40 minutes)
+
+The experiment scripts copies back all necessary logs from other machines to the local log directory. Thus, in order to plot the graphs, simply run `python3 plotter.py -l /local/clockwork/slo-exp-1/log/[TIMESTAMP]`. Plotting takes Aroughly 10 minutes. The final graph used in Figure 7 (Left) is generated at `./slo-exps/slo-exp-1/graphs/`.
 ## Section 6.4: Can Clockwork Isolate Performance?
 
-The setup and procedure is exactly same as that of Section 6.3 experiments (above). Simply relpace `slo-exp-1` with `slo-exp-2` everywhere.
+The requirements and procedure are exactly same as that of Section 6.3 experiments (above). Simply replace `slo-exp-1` with `slo-exp-2` everywhere. The final graph used in Figure 7 (Right) is generated at `./slo-exps/slo-exp-2/graphs/`.
 
 ## Section 6.5: Is Clockwork Predictable? Clockwork with realistic workloads and Predictable executions
 
-### Environment Variables
+Requirements:
 
-Same as that for Section 6.3 (above), except that inputs in this experiment are generated on the controller side, and therefore, we set the environment variable `CLOCKWORK_DISABLE_INPUTS` to 1.
-
-### Machines
-
-Same as that for Section 6.3 (above).
-
-### Experiment Scripts
+* `CLOCKWORK_DISABLE_INPUTS = 1`
+* six workers
 
 The experiment uses the following three files:
 
