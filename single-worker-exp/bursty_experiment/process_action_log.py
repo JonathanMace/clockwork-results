@@ -453,45 +453,60 @@ def plot_time_since_load(args, df):
     plt.savefig("%s/%s.pdf" % (outputdir, "work_vs_loadweights"))
 
 
+def load_action_log(filename):    
+    df = pd.read_csv(filename, sep="\t", header=0)
+    df = df.dropna()     
+    df["minor"] = df.model_id == 3600 # Model ID 3600 is the "Minor" workload
+    begin = df[df.minor == False].t.min() # t=0 is when the major workload begins
+    df.t = df.t - begin
+    df["t_sec"] = (df.t / 1000000000).apply(np.floor).astype("int64")
+    df["t_10sec"] = (df.t_sec / 10.0).apply(np.floor).astype("int64") / 6
+    df = df[df.t_sec <= 3600] # Experiment lasts 60 mins after begin
+    return df
+
+def make_timeseries(df):
+    timeseries = df.groupby("t_10sec").count()[[]]
+    timeseries["pci-utilization"] = df[df.action_type == 1].groupby("t_10sec").worker_exec_duration.sum() / 100000000.0
+    timeseries["pci-goodput"] = df[df.action_type == 1].groupby("t_10sec").goodput.sum() / 100000000.0
+    timeseries["gpu-utilization"] = df[df.action_type == 2].groupby("t_10sec").worker_exec_duration.sum() / 100000000.0
+    timeseries["gpu-goodput"] = df[df.action_type == 2].groupby("t_10sec").goodput.sum() / 100000000.0
+    return timeseries.fillna(0)
+
+def plot_pci(ts, outputfile):
+    plt.clf()
+    ax = plt.gca()
+    ts.plot(kind='line',y='pci-utilization',ax=ax, label="Utilization")
+    ts.plot(kind='line',y='pci-goodput',ax=ax, label="Goodput")
+    plt.title("(6d) PCI Utilization")
+    plt.xlabel("Time (seconds)")
+    plt.ylabel("Utilization (%)")
+    plt.savefig(outputfile)
+
+def plot_gpu(ts, outputfile):
+    plt.clf()
+    ax = plt.gca()
+    ts.plot(kind='line',y='gpu-utilization',ax=ax, label="Utilization")
+    ts.plot(kind='line',y='gpu-goodput',ax=ax, label="Goodput")
+    plt.title("(6e) GPU Utilization")
+    plt.xlabel("Time (seconds)")
+    plt.ylabel("Utilization (%)")
+    plt.savefig(outputfile)
 
 
 def process(args):
+
+    inputfile = args.inputfile
     outputdir = args.outputdir
 
-    # Read raw data
-    print("Loading %s" % args.inputfile)
-    df = pd.read_csv(args.inputfile, sep="\t", header=0)
+    print("Loading %s" % inputfile)
+    df = load_action_log(inputfile)
     print("Loaded %d rows" % (len(df)))
 
-    # Drop NaN values which come from incomplete final row output
-    df = df.dropna() 
-
-    # Add a bucket column per second and minute
-    df["t_sec"] = ((df.t - min(df.t)) / 1000000000).astype("int64")
-    df["t_min"] = ((df.t - min(df.t)) / 60000000000).astype("int64")
-
-    total_duration = df.t.max() - df.t.min()
-    num_buckets = 100
-    bucket_size = total_duration / num_buckets
-
-    # Bucket scales to minutes
-    df["bucket"] = (((df.t - df.t.min()) / bucket_size).astype("int64") * bucket_size) / 60000000000
-    df["bucketsize"] = bucket_size
-
     print("Plotting")
-
-    plot_gpu_utilization_and_goodput_timeseries(args, df)
-    plot_pci_utilization_and_goodput_timeseries(args, df)
-    plot_action_duration_timeseries(args, df)
-    plot_clocks(args, df)
-    plot_execution_time_predictions(args, df)
-    plot_loadweights_predictions(args, df)
-    plot_completion_time_predictions(args, df)
-    # plot_completion_time_predictions2(args, df)
-    plot_loadweights_completion_time_predictions(args, df)
-    plot_throughput_batchsize_scatter(args, df)
-    #plot_throughput_batchsize_scatter_windowed(args, df)
-    # plot_infer_loadweights_scatter_windowed(args, df)
+    timeseries = make_timeseries(df)
+    timeseries.to_csv("%s/%s.tsv" % (outputdir, "action_timeseries_data"), sep="\t", index=False)
+    plot_pci(timeseries, "%s/%s.pdf" % (outputdir, "6d-pci"))
+    plot_gpu(timeseries, "%s/%s.pdf" % (outputdir, "6e-gpu"))
 
 
 
