@@ -60,7 +60,9 @@ The graph produced is the one used in **Figure 7 (Left)**.
 
 Clockwork's experiments used 32GB Tesla v100 GPUs.  Some cloud providers offer v100 GPUs with less memory (e.g. 16GB).
 
-This experiment does not fully utilize GPU memory.  Clockwork must be configured to expect less memory.  On all worker machines, edit `config/default.cfg` and change `weights_cache_size` to `10737418240L`.
+This experiment does not fully utilize GPU memory, so it is possible to use GPUs with less memory and reproduce the same results.  To do this, Clockwork must be configured to expect less GPU memory.
+
+On all worker machines, edit `config/default.cfg` and change `weights_cache_size` to `10737418240L`.
 
 Common error messages that can happen when using different GPU configurations with different memory limits include:
 
