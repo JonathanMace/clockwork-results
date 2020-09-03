@@ -14,7 +14,7 @@ import warnings
 warnings.filterwarnings("ignore")
 
 parser = argparse.ArgumentParser(description='Process clockwork_request_log.tsv and clockwork_action_log.tsv')
-parser.add_argument('-i', "--inputdir", metavar="INPUTDIR", type=str, default="/local", help="Path to a directory containing clockwork_request_log.tsv and clockwork_action_log.tsv.  Uses /local by default")
+parser.add_argument('-i', "--inputdir", metavar="INPUTDIR", type=str, default="/local", help="Path to a directory containing experiment output files.  Files should be in format \"file=controller_1_request.tsv\" etc.")
 parser.add_argument('-o', "--outputdir", metavar="OUTPUTDIR", type=str, default=".", help="Directory to put the processed output.  Directory will be created if it does not exist.")
 parser.add_argument('-l', "--leadin", metavar="LEADIN", type=int, default=600, help="Exclude the first LEADIN seconds of data.  Default 600 (10 minutes).")
 parser.add_argument('-d', "--duration", metavar="DURATION", type=int, default=-1, help="Include the first DURATION seconds of data.  Set to -1 to include all data.  Default -1.")
@@ -75,9 +75,9 @@ def make_tail_cdf(actions, requests):
 
 def make_cdf_data(actions, requests, quantiles):
 
-    actions["prediction_error"] = actions.worker_exec_duration - actions.expected_exec_duration
+    actions["prediction_error"] = (actions.worker_exec_duration - actions.expected_exec_duration) / 1000000.0
     actions["prediction_error_ratio"] = actions.prediction_error / actions.worker_exec_duration
-    actions["completion_error"] = actions.worker_exec_complete - actions.expected_exec_complete
+    actions["completion_error"] = (actions.worker_exec_complete - actions.expected_exec_complete) / 1000000.0
     actions["completion_error_ratio"] = actions.completion_error / actions.worker_exec_complete
 
     data = {
@@ -105,9 +105,9 @@ def make_cdf_data(actions, requests, quantiles):
             outputname = "%s_%s_under" % (action, metric)
             data[outputname] = (filtered[filtered[metric] <=0][metric] * -1).quantile(quantiles)
 
-    data["latency"] = requests.latency.quantile(quantiles)
-    data["cold"] = requests[requests.arrival_count == 0].latency.quantile(quantiles)
-    data["hot"] = requests[requests.arrival_count > 0].latency.quantile(quantiles)
+    data["latency"] = requests.latency.quantile(quantiles) / 1000000.0
+    data["cold"] = requests[requests.arrival_count == 0].latency.quantile(quantiles) / 1000000.0
+    data["hot"] = requests[requests.arrival_count > 0].latency.quantile(quantiles) / 1000000.0
 
 
     return pd.DataFrame(data)
@@ -127,13 +127,13 @@ def make_timeseries(requests, actions, intervalsize):
     data["throughput"] = requests.groupby("bucket").t.count() / intervalsize
     data["goodput"] = requests[(requests.result == 0) & (requests.deadline_met == True)].groupby("bucket").t.count() / intervalsize
     data["batchsize"] = actions[(actions.action_type == 2)].groupby("bucket").batch_size_sum.sum() / actions[(actions.action_type == 2)].groupby("bucket").batch_size.sum()
-    data["coldstart"] = requests[(requests.result == 0) & (requests.arrival_count == 0)].groupby("bucket").is_coldstart.count() / intervalsize
-    data["warmstart"] = requests[(requests.result == 0) & (requests.arrival_count > 0)].groupby("bucket").is_coldstart.count() / intervalsize
-    data["coldmodel"] = requests[(requests.result == 0) & (requests.arrival_count == 0)].groupby("bucket").model_id.nunique()
+    data["coldstart"] = requests[(requests.result == 0) & requests.is_coldstart].groupby("bucket").is_coldstart.count() / intervalsize
+    data["warmstart"] = requests[(requests.result == 0) & (requests.is_coldstart == False)].groupby("bucket").is_coldstart.count() / intervalsize
+    data["coldmodel"] = requests[(requests.result == 0) & requests.is_coldstart].groupby("bucket").model_id.nunique()
     data["models"] = requests.groupby("bucket").model_id.nunique()
-    data["latency_median"] = requests.groupby("bucket").latency.quantile(0.5)
-    data["latency_p99"] = requests.groupby("bucket").latency.quantile(0.99)
-    data["latency_max"] = requests.groupby("bucket").latency.max()
+    data["latency_median"] = requests.groupby("bucket").latency.quantile(0.5) / 1000000.0
+    data["latency_p99"] = requests.groupby("bucket").latency.quantile(0.99) / 1000000.0
+    data["latency_max"] = requests.groupby("bucket").latency.max() / 1000000.0
     data["warmmodel"] = requests[(requests.result == 0) & (requests.arrival_count > 0)].groupby("bucket").model_id.nunique()
 
     datadf = pd.DataFrame(data)
@@ -141,18 +141,7 @@ def make_timeseries(requests, actions, intervalsize):
     return datadf
 
 
-def plot_regular_cdf(df, outputfile):
-    plt.clf()
-    ax = plt.gca()
-
-    df.plot(kind='line',y='quantile', x="latency", ax=ax)
-    plt.title("Request Latency CDF")
-    plt.ylabel("Percentile")
-    plt.xlabel("Request Latency (nanos)")
-    plt.savefig(outputfile)
-
-
-def plot_tail_cdf(df, outputfile):
+def plot_infer_prediction(df, outputfile):
     plt.clf()
     ax = plt.gca()
 
@@ -163,66 +152,122 @@ def plot_tail_cdf(df, outputfile):
     ax.yaxis.set_major_formatter(FuncFormatter(format_fn))
     ax.yaxis.set_major_locator(MaxNLocator(integer=True))
 
-    df.plot(kind='line',y='y', x="latency", ax=ax)
-    plt.title("Request Latency CDF")
+    df.plot(kind='line',y='y', x="infer_prediction_error_under", label="Underpredict", ax=ax)
+    df.plot(kind='line',y='y', x="infer_prediction_error_over", label="Overpredict", ax=ax)
+    plt.title("(9, top-left) Infer Prediction Error")
     plt.ylabel("Percentile")
-    plt.xlabel("Request Latency (nanos)")
+    plt.xlabel("Error (ms)")
+    plt.savefig(outputfile)
+
+
+def plot_load_prediction(df, outputfile):
+    plt.clf()
+    ax = plt.gca()
+
+    def format_fn(tick_val, tick_pos):
+        percentile = (100 - math.pow(10, 2-tick_val))
+        return "%s" % str(percentile)
+
+    ax.yaxis.set_major_formatter(FuncFormatter(format_fn))
+    ax.yaxis.set_major_locator(MaxNLocator(integer=True))
+
+    df.plot(kind='line',y='y', x="load_prediction_error_under", label="Underpredict", ax=ax)
+    df.plot(kind='line',y='y', x="load_prediction_error_over", label="Overpredict", ax=ax)
+    plt.title("(9, top-right) Load Prediction Error")
+    plt.ylabel("Percentile")
+    plt.xlabel("Error (ms)")
+    plt.savefig(outputfile)
+
+
+def plot_infer_completion(df, outputfile):
+    plt.clf()
+    ax = plt.gca()
+
+    def format_fn(tick_val, tick_pos):
+        percentile = (100 - math.pow(10, 2-tick_val))
+        return "%s" % str(percentile)
+
+    ax.yaxis.set_major_formatter(FuncFormatter(format_fn))
+    ax.yaxis.set_major_locator(MaxNLocator(integer=True))
+
+    df.plot(kind='line',y='y', x="infer_completion_error_under", label="Underpredict", ax=ax)
+    df.plot(kind='line',y='y', x="infer_completion_error_over", label="Overpredict", ax=ax)
+    plt.title("(9, bottom-left) Infer Completion Error")
+    plt.ylabel("Percentile")
+    plt.xlabel("Error (ms)")
+    plt.savefig(outputfile)
+
+
+def plot_load_completion(df, outputfile):
+    plt.clf()
+    ax = plt.gca()
+
+    def format_fn(tick_val, tick_pos):
+        percentile = (100 - math.pow(10, 2-tick_val))
+        return "%s" % str(percentile)
+
+    ax.yaxis.set_major_formatter(FuncFormatter(format_fn))
+    ax.yaxis.set_major_locator(MaxNLocator(integer=True))
+
+    df.plot(kind='line',y='y', x="load_completion_error_under", label="Underpredict", ax=ax)
+    df.plot(kind='line',y='y', x="load_completion_error_over", label="Overpredict", ax=ax)
+    plt.title("(9, bottom-right) Load Completion Error")
+    plt.ylabel("Percentile")
+    plt.xlabel("Error (ms)")
     plt.savefig(outputfile)
 
 
 def plot_throughput(df, outputfile):
     plt.clf()
     ax = plt.gca()
-    df.plot(kind='line',x='t',y='goodput',ax=ax)
-    df.plot(kind='line',x='t',y='throughput',ax=ax)
-    plt.title("Throughput & Goodput")
-    plt.xlabel("Time (min)")
-    plt.ylabel("Requests/second")
+    df.plot(kind='line',x='t',y='goodput', label="Goodput", ax=ax)
+    df.plot(kind='line',x='t',y='throughput',label="Throughput", ax=ax)
+    plt.title("(8a) Throughput")
+    plt.xlabel("Time (Minutes)")
+    plt.ylabel("T'put (r/s)")
     plt.savefig(outputfile)
 
 
 def plot_latency(df, outputfile):
     plt.clf()
     ax = plt.gca()
-    df.plot(kind='line',x='t',y='latency_median',ax=ax)
-    df.plot(kind='line',x='t',y='latency_p99',ax=ax)
-    df.plot(kind='line',x='t',y='latency_max',ax=ax)
-    plt.title("Request Latency")
-    plt.xlabel("Time (min)")
-    plt.ylabel("Latency (ns)")
+    df.plot(kind='line',x='t',y='latency_median',label="Median",ax=ax)
+    df.plot(kind='line',x='t',y='latency_p99',label="99th %%ile", ax=ax)
+    df.plot(kind='line',x='t',y='latency_max',label="Maximum", ax=ax)
+    plt.title("(8b) Latency")
+    plt.xlabel("Time (Minutes)")
+    plt.ylabel("Latency (ms)")
     plt.savefig(outputfile)
 
 
 def plot_batchsize(df, outputfile):
     plt.clf()
     ax = plt.gca()
-    df.plot(kind='line',x='t',y='batchsize',ax=ax)
-    plt.title("Mean Batchsize")
-    plt.xlabel("Time (min)")
-    plt.ylabel("Batchsize")
+    df.plot(kind='line',x='t',y='batchsize',label="Mean",ax=ax)
+    plt.title("(8c) Batch Size")
+    plt.xlabel("Time (Minutes)")
+    plt.ylabel("Batch Size")
     plt.savefig(outputfile)
 
 
 def plot_coldmodels(df, outputfile):
     plt.clf()
     ax = plt.gca()
-    df.plot(kind='line',x='t',y='coldmodel',ax=ax)
-    plt.title("Cold Models")
-    plt.xlabel("Time (min)")
-    plt.ylabel("# Cold Models")
+    df.plot(kind='line',x='t',y='coldmodel',label="Total",ax=ax)
+    plt.title("(8d) Cold Models")
+    plt.xlabel("Time (Minutes)")
+    plt.ylabel("Cold Models")
     plt.savefig(outputfile)
 
 
 def plot_coldstarts(df, outputfile):
     plt.clf()
     ax = plt.gca()
-    df.plot(kind='line',x='t',y='coldstart',ax=ax)
-    plt.title("Cold Starts")
-    plt.xlabel("Time (min)")
-    plt.ylabel("# Cold Starts")
+    df.plot(kind='line',x='t',y='coldstart',label="Coldstarts",ax=ax)
+    plt.title("(8e) Cold Starts")
+    plt.xlabel("Time (Minutes)")
+    plt.ylabel("T'put (r's)")
     plt.savefig(outputfile)
-
-
 
 def process(args):
     inputdir = args.inputdir
@@ -232,20 +277,20 @@ def process(args):
         print(config, requestfile, actionsfile)
         requests = load_log(requestfile, args.leadin, args.duration)
         actions = load_log(actionsfile, args.leadin, args.duration)
-        cdfdata = make_regular_cdf(actions, requests)
         taildata = make_tail_cdf(actions, requests)
         timeseriesdata = make_timeseries(requests, actions, args.bucketsize)
-        cdfdata.to_csv("%s/%s.tsv" % (outputdir, "client_cdf_data"), sep="\t", index=False)
         taildata.to_csv("%s/%s.tsv" % (outputdir, "client_tail_cdf_data"), sep="\t", index=False)
         timeseriesdata.to_csv("%s/%s.tsv" % (outputdir, "timeseries_data"), sep="\t", index=False)
 
-        plot_tail_cdf(taildata, "%s/%s.pdf" % (args.outputdir, "cdf_latency_magnified"))
-        plot_regular_cdf(cdfdata, "%s/%s.pdf" % (args.outputdir, "cdf_latency"))
-        plot_throughput(timeseriesdata, "%s/%s.pdf" % (args.outputdir, "timeseries_throughput"))
-        plot_latency(timeseriesdata, "%s/%s.pdf" % (args.outputdir, "timeseries_latency"))
-        plot_batchsize(timeseriesdata, "%s/%s.pdf" % (args.outputdir, "timeseries_batchsize"))
-        plot_coldmodels(timeseriesdata, "%s/%s.pdf" % (args.outputdir, "timeseries_coldmodels"))
-        plot_coldstarts(timeseriesdata, "%s/%s.pdf" % (args.outputdir, "timeseries_coldstarts"))
+        plot_infer_prediction(taildata, "%s/%s.pdf" % (args.outputdir, "9_tl_infer_prediction_error"))
+        plot_load_prediction(taildata, "%s/%s.pdf" % (args.outputdir, "9_tr_load_prediction_error"))
+        plot_infer_completion(taildata, "%s/%s.pdf" % (args.outputdir, "9_bl_infer_completion_error"))
+        plot_load_completion(taildata, "%s/%s.pdf" % (args.outputdir, "9_br_infer_completion_error"))
+        plot_throughput(timeseriesdata, "%s/%s.pdf" % (args.outputdir, "8a_throughput"))
+        plot_latency(timeseriesdata, "%s/%s.pdf" % (args.outputdir, "8b_timeseries_latency"))
+        plot_batchsize(timeseriesdata, "%s/%s.pdf" % (args.outputdir, "8c_timeseries_batchsize"))
+        plot_coldmodels(timeseriesdata, "%s/%s.pdf" % (args.outputdir, "8d_timeseries_coldmodels"))
+        plot_coldstarts(timeseriesdata, "%s/%s.pdf" % (args.outputdir, "8e_timeseries_coldstarts"))
 
 
 if __name__ == '__main__':
