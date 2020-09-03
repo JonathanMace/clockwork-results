@@ -37,12 +37,12 @@ Set `CLOCKWORK_DISABLE_INPUTS=1`.  This will cause inputs to be generated at the
 
 ### Run the experiment
 
-1 Ensure you have followed the basic Clockwork build, setup, and test steps described in the main Clockwork repository
-1 Configure the experiment as described above
-2 From this directory `sh ./run_in_background.sh` will execute `run.sh` in the background
-3 On any machines, you can `tail` the processes at `{logdir}/slo-exp-2/log/[TIMESTAMP]`
-4 On the master node form which the experiment was initiated, you can check progress by tailing `{logdir}/slo-exp-2/log/[TIMESTAMP]/run.log`
-5 The experiment is over once `run.log` has output `Exiting`.  Experiment duration is roughly 40 minutes.
+1. Ensure you have followed the basic Clockwork build, setup, and test steps described in the main Clockwork repository
+1. Configure the experiment as described above
+2. From this directory `sh ./run_in_background.sh` will execute `run.sh` in the background
+3. On any machines, you can `tail` the processes at `{logdir}/slo-exp-2/log/[TIMESTAMP]`
+4. On the master node form which the experiment was initiated, you can check progress by tailing `{logdir}/slo-exp-2/log/[TIMESTAMP]/run.log`
+5. The experiment is over once `run.log` has output `Exiting`.  Experiment duration is roughly 40 minutes.
 
 ### Process the results
 
