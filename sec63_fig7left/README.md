@@ -47,9 +47,9 @@ Set `CLOCKWORK_DISABLE_INPUTS=1`.  This will cause inputs to be generated at the
 
 Upon completion, all necessary logs will be copied remotely back to the master node that initiated the experiment.
 
-Run `python3 plotter.py -l {logdir}/slo-exp1/log/[TIMESTAMP]` to plot the experiment graphs.
+Run `python3 plotter.py -l {logdir}/slo-exp-1/log/[TIMESTAMP]` to plot the experiment graphs.
 
-Plotting takes approximately 10 minutes.
+Plotting takes approximately 10 minutes.  Graphs are output to `./slo-exps/slo-exp-1/graphs/`.
 
 The graph produced is the one used in **Figure 7 (Left)**.
 
