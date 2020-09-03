@@ -96,6 +96,10 @@ In the table in Section 6.5, we report the following attributes:
 4. **P50**, which is the 50th percentile latency and is reported in the row labeled `p50_lcy_ms`,
 5. **P99.99**, which is the 99.99th percentile latency and is reported in the row labeled `p99.99_lcy_ms`.
 
+### Clean the log directories
+
+This is a long-running experiment and the logfiles can get quite big. Therefore, we also provide a simple `clean.sh` script to remove the `{logdir}` from all expeeriment machines. Configure the `logdir`, `nodes`, and `username` variables inside `clean.sh`, and then `sh clean.sh`.
+
 ## Experiment Customization
 
 ### Increasing the Azure trace load / number of workers
