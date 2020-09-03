@@ -21,8 +21,7 @@ client="pinky10"      # Client (need not have any GPUs)
 controller="pinky11"  # Controller (need not have any GPUs)
 
 # Workers (need to have GPUs)
-declare -a workers=( "volta01" "volta02" \
-                     "volta03" "volta04" "volta05" "volta06" "volta07" \
+declare -a workers=( "volta03" "volta04" "volta05" "volta06" "volta07" \
                      "volta08" "volta09" "volta10" "volta11" "volta12" ) 
 
 # Prepare the argument string for the controller containing all worker hostnames
@@ -40,9 +39,10 @@ ssh_cmd_prefix="ssh -o StrictHostKeyChecking=no -l ${username}"
 mklogdir="mkdir -p ${logdir}; " # Command to create log dir on each machine
 
 # It's a bit tricky to pass environment variables through SSH
-# For now, we pass CLOCKWORK_MODEL_DIR and CLOCKWORK_DISABLE_INPUTS variables
+# For now, we pass CLOCKWORK_MODEL_DIR, CLOCKWORK_LOG_DIR, and
+# CLOCKWORK_DISABLE_INPUTS, and AZURE_TRACE_DIR variables directly
 # AFAIK, other variables used during compilation need not be passed
-# We will add env_vars to all ssh commands
+# We will add these env_vars to all ssh commands
 env_vars="export CLOCKWORK_MODEL_DIR=${CLOCKWORK_MODEL_DIR}; "
 env_vars+="export CLOCKWORK_LOG_DIR=${logdir}; "
 env_vars+="export CLOCKWORK_DISABLE_INPUTS=${CLOCKWORK_DISABLE_INPUTS}; "
@@ -73,10 +73,10 @@ env_vars+="export AZURE_TRACE_DIR=${AZURE_TRACE_DIR}; "
 #   randomise: (bool, default false) randomize each client's starting point in the trace
 #-------------------------------------------------------------------------
 workload="azure"
-declare -a num_workers_opt=("24")            # 2 GPUs x 12 worker machines
+declare -a num_workers_opt=("20")            # 2 GPUs x 10 worker machines
 declare -a use_all_models_opt=(1)            # Default
-declare -a load_factor_opt=("1") # "2")         # TODO You may play with this param
-declare -a memory_load_factor_opt=(3) # 4)      # TODO You may play with this param
+declare -a load_factor_opt=("0.5")           # Used in the paper (can be increased)
+declare -a memory_load_factor_opt=(3)        # Used in the paper (can be set to 4) 
 declare -a interval_opt=(10)                 # 10s interval to speed up the exp
 declare -a trace_opt=(3)                     # Random choice
 declare -a randomise_opt=(0)                 # Default
@@ -108,17 +108,17 @@ declare -a randomise_opt=(0)                 # Default
 #     Don't use batch sizes that exceed this number. Default 8.
 #-------------------------------------------------------------------------
 scheduler="INFER4"
-declare -a generate_inputs_opt=(0)               # Workers generate inputs
-declare -a max_gpus_opt=(24)                     # Assuming 2 GPUs x 12 workers
+declare -a generate_inputs_opt=(0)               # False, since workers generate inputs
+declare -a max_gpus_opt=(20)                     # Assuming 2 GPUs x 10 workers
 declare -a schedule_ahead_opt=(5000000)          # Default when generate_inputs is False
-declare -a default_slo_opt=(25000000) # 100000000)  # We try 25ms and 100ms
+declare -a default_slo_opt=(25000000 100000000)  # In paper, we try 25ms and 100ms
 declare -a max_exec_opt=(25000000)               # Default
 declare -a max_batch_opt=(8)                     # Default
 
 ################################################################################
 
 SECONDS=0
-timeout_duration="45m"
+timeout_duration="75m"
 printf "\nStarting Exp. ${exp_name} for ${timeout_duration}\n"
 printf "The experiment log directory is ${logdir}\n"
 

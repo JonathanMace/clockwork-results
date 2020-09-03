@@ -12,17 +12,18 @@ import seaborn as sns
 import warnings
 warnings.filterwarnings("ignore")
 
-parser = argparse.ArgumentParser(description='Process multiple request log files for different SLOs')
-parser.add_argument('inputs', metavar='SLO:FILENAME', type=str, nargs='+',
-                    help='An SLO and corresponding filename, separated with a colon, e.g. 25:/local/clockwork_request_log.tsv')
-parser.add_argument('-o', "--outputdir", metavar="OUTPUTDIR", type=str, default=".", help="Directory to put the processed output.  Directory will be created if it does not exist.")
+parser = argparse.ArgumentParser(description='Process an action log file')
+parser.add_argument('-l', "--logdir", metavar="LOGDIR", type=str, required=True, help="Directory where the telemetry logs are")
+
+outputdir = "."
+
+def plot_throughput_hist(dfs, slos):
 
 
-def plot_throughput_hist(dfs, slos, outputdir):
     data = {
-        "slo": [],
-        "throughput": [],
-        "goodput": []
+    "slo": [],
+    "throughput": [],
+    "goodput": []
     }
     for i in range(len(dfs)):
         df = dfs[i]
@@ -40,25 +41,60 @@ def plot_throughput_hist(dfs, slos, outputdir):
 
     plt.clf()
     ax = plt.gca()
-    histdata.plot(kind='bar', x="slo", y="goodput", title="", ax=ax)
-    plt.title("Fig.5 (left) Clockwork Goodput")
-    plt.xlabel("SLO (ms)")
-    plt.ylabel("Goodput (r/s)")
-    plt.savefig("%s/%s.pdf" % (outputdir, "fig5_goodput"))
+    # df.slo_factor.plot(kind='hist',ax=ax)
+    # ts.plot(kind='bar', y="throughput", ax=ax)
+    histdata.plot(kind='bar', x="slo", y="goodput", ax=ax)
+    # plt.title("Model Throughput vs. Goodput over 1-minute intervals")
+    # plt.xlabel("Throughput (r/s)")
+    # plt.ylabel("Success (%)")
+    plt.savefig("%s/%s.pdf" % (outputdir, "goodput"))
 
-    histdata.to_csv("%s/%s.tsv" % (outputdir, "fig5_goodput_data"), sep="\t", index=False)
+    plt.clf()
+    ax = plt.gca()
+    # df.slo_factor.plot(kind='hist',ax=ax)
+    # ts.plot(kind='bar', y="throughput", ax=ax)
+    histdata.plot(kind='bar', x="slo", y="throughput", ax=ax)
+    # plt.title("Model Throughput vs. Goodput over 1-minute intervals")
+    # plt.xlabel("Throughput (r/s)")
+    # plt.ylabel("Success (%)")
+    # plt.xscale("log")
+    plt.savefig("%s/%s.pdf" % (outputdir, "throughput"))
+
+    histdata.to_csv("%s/%s.tsv" % (outputdir, "goodput_data"), sep="\t", index=False)
 
 
 
-def plot_request_latency_cdfs(dfs, slos, outputdir):
+def plot_request_latency_cdfs(dfs, slos):
+
+    plt.clf()
+    ax = plt.gca()
+
+    for i in range(len(dfs)):
+        df = dfs[i]
+        slo = slos[i]
+
+        df["latency_ms"] = df.latency / 1000000.0
+
+        df["completion_error"] = 100 * df.latency / df.deadline
+
+        x = df.latency_ms.plot(kind='hist',cumulative=True,label=("%d SLO" % slo), density=True, histtype="step", bins=10000, ax=ax)
+        x.patches[i].set_xy(x.patches[i].get_xy()[:-1]) # PLT bug sets last point to 0; delete it
+
+    ax.legend().set_visible(True)
+    plt.title("Request completion time CDF (relative to deadline)")
+    plt.xlabel("Completion time (as % of deadline)")
+    plt.ylabel("CDF")
+    plt.xscale("log")
+    plt.savefig("%s/%s.pdf" % (outputdir, "client_latency_cdf"))
 
     num_points = 1000
     num_elements = 10000000000000
     for i in range(len(dfs)):
-        num_elements = min(len(dfs[i]), num_elements)
+        num_elements = min(len(df), num_elements)
 
     quantiles = 1 - 1 / np.logspace(0, np.log10(num_elements), num=num_points)
     ys = np.linspace(0, np.log10(num_elements), num=num_points)
+
 
     data = {
         "y": ys, 
@@ -68,7 +104,7 @@ def plot_request_latency_cdfs(dfs, slos, outputdir):
     toplot = []
     for i in range(len(dfs)):
         df = dfs[i]
-        series = "%dms_SLO" % slos[i]
+        series = "SLO-%d" % slos[i]
         df["latency_ms"] = df.latency / 1000000.0
         data[series] = df.latency_ms.quantile(quantiles)
         toplot.append(series)
@@ -83,21 +119,22 @@ def plot_request_latency_cdfs(dfs, slos, outputdir):
         percentile = (100 - math.pow(10, 2-tick_val))
         return "%s" % str(percentile)
 
+    plt.clf()
+    ax = plt.gca()
+
+    ax.yaxis.set_major_formatter(FuncFormatter(format_fn))
+    ax.yaxis.set_major_locator(MaxNLocator(integer=True))
+
     for v in toplot:
-        plt.clf()
-        ax = plt.gca()
+        taildata.plot(kind='line',y='y', x=v, title=v, ax=ax)
 
-        ax.yaxis.set_major_formatter(FuncFormatter(format_fn))
-        ax.yaxis.set_major_locator(MaxNLocator(integer=True))
+    plt.title("Request Latency CDF, tail")
+    plt.ylabel("Percentile")
+    plt.xlabel("Request Latency (ms)")
+    plt.xscale("log")
+    plt.savefig("%s/%s.pdf" % (outputdir, "client_latency_cdf_tail"))
 
-        taildata.plot(kind='line',y='y', x=v, title="", ax=ax)
-
-        plt.title(v)
-        plt.ylabel("Percentile")
-        plt.xlabel("Latency (ms)")
-        plt.savefig("%s/fig5_%s.pdf" % (outputdir, v))
-
-        taildata.to_csv("%s/fig5_%s.tsv" % (outputdir, "%s_data" % v), sep="\t", index=False)
+    taildata.to_csv("%s/%s.tsv" % (outputdir, "client_tail_cdf_data"), sep="\t", index=False)
 
 
 
@@ -118,43 +155,25 @@ def load_request_log(filename, duration = 10, leadout=1):
 
     return df
 
-# SLOs should be a list of integers
-# Filenames should be a list of corresponding clockwork_request_log.tsv filenames
-# e.g.
-# slos = [25, 50]
-# filenames = ["basedir/slo25/clockwork_request_log.tsv", "basedir/slo50/clockwork_request_log.tsv"]
-def plot(slos, filenames, outputdir):
-    print("Processing:")
-    for i in range(len(slos)):
-        print("%d ms SLO -> %s" % (slos[i], filenames[i]))
-
-    dfs = []
-    for i in range(len(slos)):
-        dfs.append(load_request_log(filenames[i]))
-
-    plot_request_latency_cdfs(dfs, slos, outputdir)
-    plot_throughput_hist(dfs, slos, outputdir)
-
 
 def process(args):
-    slos = []
-    filenames = []
 
-    outputdir = args.outputdir
-    inputs = []
-    for input_pair in args.inputs:
-        slo = int(input_pair.split(":")[0])
-        filename = str(input_pair.split(":")[1])
-        inputs.append((slo, filename))
+    dfs = []
+    #slos = []
+    #for subdir, slo in inputdirs.items():
+    #    inputfile = "%s/%s/clockwork_request_log.tsv" % (basedir, subdir)
+    #    dfs.append(load_request_log(inputfile))
+    #    slos.append(slo)
+    slos = [10, 25, 50, 100, 500]
+    for slo in slos:
+        inputfile = "%s/file=controller_request_%s.tsv" % (args.logdir, slo)
+        dfs.append(load_request_log(inputfile))
 
-    inputs = sorted(inputs)
+    plot_request_latency_cdfs(dfs, slos)
+    plot_throughput_hist(dfs, slos)
 
-    slos = [p[0] for p in inputs]
-    filenames = [p[1] for p in inputs]
-
-    plot(slos, filenames, outputdir)
 
 
 if __name__ == '__main__':
     args = parser.parse_args()
-    exit(process(args))
+    process(args)
