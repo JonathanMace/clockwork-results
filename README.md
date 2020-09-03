@@ -33,14 +33,14 @@ The data analysis and plotting scripts are written in Python. They require `Pyth
 
 The repository is structured based on the Evaluation section in the paper. The following table summarizes different experiments in the paper and the directory containing the respective experiment scripts. The subsequent sections in this README explain the experiment in detail.
 
-| Experiment Name / Section / Paragraph | Related Figures | Experiment Directory |
-| :------------- | :---------- | :----------- |
-| 6.1. How does Clockwork Compare? | Figure 5 | `./single-worker-exp/baseline-comparison/` |
-| 6.2. Does Clockwork Scale Up? | Figure 6 | `./single-worker-exp/bursty_experiment/` |
-| 6.3. How Low Can Clockwork Go? | Figure 7 (Left) | `./slo-exps/slo-exp-1/` |
-| 6.4. Can Clockwork Isolate Performance? | Figure 7 (Right) | `./slo-exps/slo-exp-2./` |
-| 6.5. Is Clockwork Predictable? Paragraphs *Clockwork with realistic workloads* and *Predictable executions*. | Figures 8 and 9| `./maf-exps/maf-exp-1-and-2/` |
-| 6.5. Is Clockwork Predictable? Paragraph *Tighter SLOs at large scale*. | Table | `./maf-exps/maf-exp-3/` |
+| Experiment Name / Section / Paragraph | Related Figures | Experiment Directory | Instructions |
+| :------------- | :---------- | :----------- | :----------- |
+| 6.1. How does Clockwork Compare? | Figure 5 | `./single-worker-exp/baseline-comparison/` | |
+| 6.2. Does Clockwork Scale Up? | Figure 6 | `./single-worker-exp/bursty_experiment/` |  |
+| 6.3. How Low Can Clockwork Go? | Figure 7 (Left) | `sec63_fig7left` | [sec63_fig7left](sec63_fig7left) |
+| 6.4. Can Clockwork Isolate Performance? | Figure 7 (Right) | `./slo-exps/slo-exp-2./` | [sec64_fig7right](sec64_fig7right) |
+| 6.5. Is Clockwork Predictable? Paragraphs *Clockwork with realistic workloads* and *Predictable executions*. | Figures 8 and 9| `./maf-exps/maf-exp-1-and-2/` | |
+| 6.5. Is Clockwork Predictable? Paragraph *Tighter SLOs at large scale*. | Table | `./maf-exps/maf-exp-3/` | |
 
 ## Section 6.1: How does Clockwork Compare?
 
@@ -52,33 +52,7 @@ The repository is structured based on the Evaluation section in the paper. The f
 
 ## Section 6.3 and 6.4
 
-### *How Low Can Clockwork Go?*
-
-Requirements:
-
-* `CLOCKWORK_DISABLE_INPUTS = 1`
-* six workers
-
-Experiment scripts:
-
-* `./slo-exps/slo-exp-1/run.sh` is the main experiment script
-* `./slo-exps/slo-exp-1/run_in_background.sh` executes `run.sh` in the background
-* `./slo-exps/slo-exp-1/plotter.py` is the main plotting script
-
-Experiment steps:
-
-* Go to the experiment directory: `cd ./slo-exps/slo-exp-1/`
-* Start the experiment: `./run_in_background.sh`
-* The log directory for all machines is set to `/local/clockwork/slo-exp-1/log/[TIMESTAMP]`
-	<!--* `[TIMESTAMP]` is the experiment start time and is formatted as `[YYYY]-[MM]-[DD]-[HH]-[mm]-[ss]`-->
-* Check the progress of the experiment: `tail -f /local/cloclwork/slo-exp-1/logs/[TIMESTAMP]/run.log`
-* The experiment is over once `run.log` has output `Exiting` (the experiment duration is roughly 40 minutes)
-
-The experiment scripts copies back all necessary logs from other machines to the local log directory. Thus, in order to plot the graphs, simply run `python3 plotter.py -l /local/clockwork/slo-exp-1/log/[TIMESTAMP]`. Plotting takes Aroughly 10 minutes. The final graph used in Figure 7 (Left) is generated at `./slo-exps/slo-exp-1/graphs/`.
-
-### *Can Clockwork Isolate Performance?*
-
-The requirements and procedure are exactly same as that of Section 6.3 experiments (above). Simply replace `slo-exp-1` with `slo-exp-2` everywhere. The final graph used in Figure 7 (Right) is generated at `./slo-exps/slo-exp-2/graphs/`.
+==Done, linked above==
 
 ## Section 6.5: Is Clockwork Predictable?
 
