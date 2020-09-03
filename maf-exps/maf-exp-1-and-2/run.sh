@@ -42,6 +42,7 @@ mklogdir="mkdir -p ${logdir}; " # Command to create log dir on each machine
 # AFAIK, other variables used during compilation need not be passed
 # We will add env_vars to all ssh commands
 env_vars="export CLOCKWORK_MODEL_DIR=${CLOCKWORK_MODEL_DIR}; "
+env_vars+="export CLOCKWORK_LOG_DIR=${logdir}; "
 env_vars+="export CLOCKWORK_DISABLE_INPUTS=${CLOCKWORK_DISABLE_INPUTS}; "
 env_vars+="export AZURE_TRACE_DIR=${AZURE_TRACE_DIR}; "
 

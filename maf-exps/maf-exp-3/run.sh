@@ -17,19 +17,20 @@ mkdir -p ${logdir}                    # Create log dir locally
 
 ################################################################################
 
-client="volta01"      # Client (need not have any GPUs)
-controller="volta02"  # Controller (need not have any GPUs)
+client="pinky10"      # Client (need not have any GPUs)
+controller="pinky11"  # Controller (need not have any GPUs)
 
 # Workers (need to have GPUs)
-declare -a workers=( "volta03" "volta04" "volta05" "volta06" "volta07" \
+declare -a workers=( "volta01" "volta02" \
+                     "volta03" "volta04" "volta05" "volta06" "volta07" \
                      "volta08" "volta09" "volta10" "volta11" "volta12" ) 
 
 # Prepare the argument string for the controller containing all worker hostnames
 len1=${#workers[@]}
-worker_arg_for_controller="${workers[$i]}:12345"  
+worker_ports="${workers[$i]}:12345"  
 for (( i=1; i<${len1}; i++ ))
 do
-  worker_arg_for_controller="${worker_arg_for_controller},${workers[$i]}:12345" 
+  worker_ports="${worker_ports},${workers[$i]}:12345" 
 done
 
 # Username and password-free ssh command prefix
@@ -43,6 +44,7 @@ mklogdir="mkdir -p ${logdir}; " # Command to create log dir on each machine
 # AFAIK, other variables used during compilation need not be passed
 # We will add env_vars to all ssh commands
 env_vars="export CLOCKWORK_MODEL_DIR=${CLOCKWORK_MODEL_DIR}; "
+env_vars+="export CLOCKWORK_LOG_DIR=${logdir}; "
 env_vars+="export CLOCKWORK_DISABLE_INPUTS=${CLOCKWORK_DISABLE_INPUTS}; "
 env_vars+="export AZURE_TRACE_DIR=${AZURE_TRACE_DIR}; "
 
@@ -71,10 +73,10 @@ env_vars+="export AZURE_TRACE_DIR=${AZURE_TRACE_DIR}; "
 #   randomise: (bool, default false) randomize each client's starting point in the trace
 #-------------------------------------------------------------------------
 workload="azure"
-declare -a num_workers_opt=("20")            # 2 GPUs x 10 worker machines
+declare -a num_workers_opt=("24")            # 2 GPUs x 12 worker machines
 declare -a use_all_models_opt=(1)            # Default
-declare -a load_factor_opt=("0.25")          # Why? TODO
-declare -a memory_load_factor_opt=(3)        # Why? TODO
+declare -a load_factor_opt=("1") # "2")         # TODO You may play with this param
+declare -a memory_load_factor_opt=(3) # 4)      # TODO You may play with this param
 declare -a interval_opt=(10)                 # 10s interval to speed up the exp
 declare -a trace_opt=(3)                     # Random choice
 declare -a randomise_opt=(0)                 # Default
@@ -107,16 +109,16 @@ declare -a randomise_opt=(0)                 # Default
 #-------------------------------------------------------------------------
 scheduler="INFER4"
 declare -a generate_inputs_opt=(0)               # Workers generate inputs
-declare -a max_gpus_opt=(20)                     # Assuming 2 GPUs x 10 workers
+declare -a max_gpus_opt=(24)                     # Assuming 2 GPUs x 12 workers
 declare -a schedule_ahead_opt=(5000000)          # Default when generate_inputs is False
-declare -a default_slo_opt=(25000000 100000000)  # We try 25ms and 100ms
+declare -a default_slo_opt=(25000000) # 100000000)  # We try 25ms and 100ms
 declare -a max_exec_opt=(25000000)               # Default
 declare -a max_batch_opt=(8)                     # Default
 
 ################################################################################
 
 SECONDS=0
-timeout_duration="75m"
+timeout_duration="45m"
 printf "\nStarting Exp. ${exp_name} for ${timeout_duration}\n"
 printf "The experiment log directory is ${logdir}\n"
 
@@ -180,8 +182,8 @@ do
 	$(${ssh_cmd_prefix} ${worker} "${remote_cmd}")
 done
 
-echo "Sleeping 2m"
-sleep 2m
+echo "Sleeping 1m"
+sleep 1m
 
 # Start the Clockwork worker process remotely on each worker host
 # Keep track of all worker process PIDs
@@ -208,7 +210,7 @@ echo ""
 echo "Start Clockwork controller remotely on host ${controller}"
 logfile="${logdir}/file=controller_${config}.log"
 remote_cmd="${mklogdir} ${env_vars} nohup ${CLOCKWORK_BUILD}/controller"
-remote_cmd+=" ${scheduler} ${worker_arg_for_controller} ${controller_args}"
+remote_cmd+=" ${scheduler} ${worker_ports} ${controller_args}"
 remote_cmd+=" > ${logfile} 2>&1 < /dev/null & echo \$!"
 echo "Remote controller cmd: ${remote_cmd}"
 CONTROLLER_PID=$(${ssh_cmd_prefix} ${controller} "${remote_cmd}")
@@ -236,21 +238,21 @@ echo "Stop Clockwork client on host ${client}"
 remote_cmd="kill -2 ${CLIENT_PID}"
 $(${ssh_cmd_prefix} ${client} "${remote_cmd}")
 
-# The controller request telemetry file is at /local/clockwork_request_log.tsv
+# The controller request telemetry file is at ${logdir}/clockwork_request_log.tsv
 # Copy it to localhost after the experiment
 echo ""
 echo "Copying controller's request telemetry file to ${logdir}"
-request_telemetryfile="${logdir}/file=controller_${config}_request.tsv"
-default_telemetryfile="/local/clockwork_request_log.tsv"
-$(scp ${username}@${controller}:${default_telemetryfile} ${request_telemetryfile})
+telemetryfile_dest="${logdir}/file=controller_${config}_request.tsv"
+telemetryfile_src="${logdir}/clockwork_request_log.tsv"
+$(scp ${username}@${controller}:${telemetryfile_src} ${telemetryfile_dest})
 
-# The controller action telemetry file is at /local/clockwork_action_log.tsv
+# The controller action telemetry file is at ${logdir}/clockwork_action_log.tsv
 # Copy it to localhost after the experiment
 echo ""
 echo "Copying controller's action telemetry file to ${logdir}"
-action_telemetryfile="${logdir}/file=controller_${config}_action.tsv"
-default_telemetryfile="/local/clockwork_action_log.tsv"
-$(scp ${username}@${controller}:${default_telemetryfile} ${action_telemetryfile})
+telemetryfile_dest="${logdir}/file=controller_${config}_action.tsv"
+telemetryfile_src="${logdir}/clockwork_action_log.tsv"
+$(scp ${username}@${controller}:${telemetryfile_src} ${telemetryfile_dest})
 
 # Stop the controller process
 echo ""
@@ -271,8 +273,8 @@ do
   $(${ssh_cmd_prefix} ${worker} "${remote_cmd}")
 done
 
-echo "Sleeping 5m"
-sleep 5m
+echo "Sleeping 1m"
+sleep 1m
 echo ""
 
 done
