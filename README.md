@@ -33,11 +33,11 @@ The data analysis and plotting scripts are written in Python. They require `Pyth
 
 The repository is structured based on the Evaluation section in the paper. The following table summarizes different experiments in the paper and the directory containing the respective experiment scripts. The subsequent sections in this README explain the experiment in detail.
 
-| Experiment Name / Section / Paragraph | Related Figures | Experiment Directory |
-| :------------- | :---------- | :----------- |
-| 6.1. How does Clockwork Compare? | Figure 5 | `./single-worker-exp/baseline-comparison/` |
-| 6.2. Does Clockwork Scale Up? | Figure 6 | `./single-worker-exp/bursty_experiment/` |
-| 6.3. How Low Can Clockwork Go? | Figure 7 (Left) | `./slo-exps/slo-exp-1/` |
+| Experiment Name / Section / Paragraph | Related Figures | Experiment Directory | Instructions |
+| :------------- | :---------- | :----------- | :----------- |
+| 6.1. How does Clockwork Compare? | Figure 5 | `./single-worker-exp/baseline-comparison/` | |
+| 6.2. Does Clockwork Scale Up? | Figure 6 | `./single-worker-exp/bursty_experiment/` | |
+| 6.3. How Low Can Clockwork Go? | Figure 7 (Left) | `sec63_fig7left` | (sec63_fig7left)[sec63_fig7left] |
 | 6.4. Can Clockwork Isolate Performance? | Figure 7 (Right) | `./slo-exps/slo-exp-2./` |
 | 6.5. Is Clockwork Predictable? Paragraphs *Clockwork with realistic workloads* and *Predictable executions*. | Figures 8 and 9| `./maf-exps/maf-exp-1-and-2/` |
 | 6.5. Is Clockwork Predictable? Paragraph *Tighter SLOs at large scale*. | Table | `./maf-exps/maf-exp-3/` |
