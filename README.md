@@ -37,7 +37,7 @@ The repository is structured based on the Evaluation section in the paper. The f
 | :------------- | :---------- | :----------- | :----------- |
 | 6.1. How does Clockwork Compare? | Figure 5 | `./single-worker-exp/baseline-comparison/` | |
 | 6.2. Does Clockwork Scale Up? | Figure 6 | `./single-worker-exp/bursty_experiment/` | |
-| 6.3. How Low Can Clockwork Go? | Figure 7 (Left) | `sec63_fig7left` | (sec63_fig7left)[sec63_fig7left] |
+| 6.3. How Low Can Clockwork Go? | Figure 7 (Left) | `sec63_fig7left` | [sec63_fig7left](sec63_fig7left) |
 | 6.4. Can Clockwork Isolate Performance? | Figure 7 (Right) | `./slo-exps/slo-exp-2./` |
 | 6.5. Is Clockwork Predictable? Paragraphs *Clockwork with realistic workloads* and *Predictable executions*. | Figures 8 and 9| `./maf-exps/maf-exp-1-and-2/` |
 | 6.5. Is Clockwork Predictable? Paragraph *Tighter SLOs at large scale*. | Table | `./maf-exps/maf-exp-3/` |
