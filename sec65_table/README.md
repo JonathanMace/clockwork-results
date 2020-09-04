@@ -9,7 +9,7 @@ This experiment uses 12 machines in total (10 with GPUs).  The workload runs for
 ## Requirements
 
 * This experiment requires 10 workers with GPUs, a non-GPU machine for the controller, and a non-GPU machine for the client
-* This experiment requires 10Gbit networking between controller and worker machines
+* ==TODO==: This experiment requires 10Gbit networking between controller and worker machines
 * ==TODO==: **Suitability for Workers with 16GB GPU Memory**
 * ==TODO==: **Suitability for Workers with low RAM**
 
@@ -30,11 +30,11 @@ Modify the following variables in `run.sh`:
 * `logdir` a path to send process outputs and logs
 	* This directory will be created on all machines
 	* At the end of the experiment, outputs will be copied back from machines to the master node from which the experiment was initiated
-	* Currently, `logdir` is set to `/local/clockwork/maf-exp-3/log/[TIMESTAMP]`, based on the timestamp at which the experiment start
+	* Currently, `logdir` is set to `/local/clockwork/maf-exp-3/log/[TIMESTAMP]`, based on the timestamp at which the experiment starts
 
 Set `CLOCKWORK_BUILD` to Clockwork's build directory.  All nodes must check out Clockwork at the same location.
 
-Set `CLOCKWORK_DISABLE_INPUTS=1`. This will cause inputs to be generated at the controller/worker instead of at the clients.
+Set `CLOCKWORK_DISABLE_INPUTS=1`. This will cause inputs to be generated at the controller/worker instead of at the clients. In this experiment, we generate inputs at the worker. This is determined by the `generate_inputs_opt` variable in `run.sh`.
 
 ## Experiment Workflow
 
