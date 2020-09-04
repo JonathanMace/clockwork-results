@@ -1,4 +1,4 @@
-# Section 6.5 Does Clockwork Scale Up?
+# Section 6.2 Does Clockwork Scale Up?
 
 This experiment reproduces **Figure 6** from Section 6.2
 
