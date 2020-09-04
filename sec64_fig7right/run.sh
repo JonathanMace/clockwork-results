@@ -59,10 +59,10 @@ slo_inc_by=1.5 # Each FG SLO increment is by 1.5 times, i.e., by 50%
 slo_op="mul"   # FG SLO is increased in a multiplicative manner
 period=30      # Each FG SLO increment happens every 30 seconds
 
-default_slo="86400000000000" # See Clockwork controller process usage below
 generate_inputs="0"          # See Clockwork controller process usage below
 max_gpus="6"                 # See Clockwork controller process usage below
-schedule_ahead="5000000"    # See Clockwork controller process usage below
+schedule_ahead="5000000"     # See Clockwork controller process usage below
+default_slo="86400000000000" # See Clockwork controller process usage below
 
 slo_bg=0 # Batch (background or BG) instances are assigned the default SLO
 

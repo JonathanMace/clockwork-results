@@ -11,7 +11,6 @@ parser = argparse.ArgumentParser()
 parser.add_argument('-l', '--logdir', help='Path to the log files', \
 	type=str, required=True, dest='logdir')
 args = parser.parse_args()
-experiment_key = args.logdir.split("/")[-2]
 
 exp_name = "slo-exp-2"
 model_name = "Resnet50-v2"
@@ -239,8 +238,7 @@ for distribution in distributions:
 	#ax2.set_yscale('log')
 	ax2.set_ylim([0, 2500])
 
-	plotfile = "exp=clockwork-" + exp_name + "_dist=" + distribution + \
-		"_ts-" + experiment_key + ".pdf"
+	plotfile = "fig7_right_dist=" + distribution + ".pdf"
 	plt.savefig(graphdir + plotfile, bbox_inches='tight', transparent=False)
 
 plt.show()
