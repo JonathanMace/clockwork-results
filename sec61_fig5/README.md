@@ -133,7 +133,7 @@ The experiment duration is roughly 3 hours.
 
 Upon completion, all necessary logs from remote machines will be copied back to the master node that initiated the experiment.
 
-For exmaple, for the experiment run with 25ms SLO, the telemetry files from the controller machine are copied back to the master node at `{logdir}/file=controller_request_25.tsv` and `{logdir}/file=controller_action_25.tsv`
+For exmaple, for the experiment run with 25ms SLO, the telemetry files from the controller machine are copied back to the master node at `{logdir}/file=controller_request_25.tsv` and `{logdir}/file=controller_action_25.tsv`.
 
 ## Processing Telemetry Data
 
