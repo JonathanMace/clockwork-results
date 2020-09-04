@@ -107,7 +107,7 @@ For reproducing Figure 7 (Right), run the experiment with three different config
 
 Make sure the telemetry files for each experiment are either stored in separate directories, or renamed after each experiment.
 
-In the end, copy all telemetry files to the master node, and run the `process.py` script to process them and produce graphs corresponding to Figure 7 (Right). For details, see [Processing Telemetry Data](#processing-telemetry-data) below.
+In the end, copy all telemetry files to the master node, and run the `plotter.py` script to process them and produce graphs corresponding to Figure 7 (Right). For details, see [Processing Telemetry Data](#processing-telemetry-data) below.
 
 We also provide scripts to automate the aforementioned workflow. 
 
