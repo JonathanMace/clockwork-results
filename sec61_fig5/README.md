@@ -13,7 +13,9 @@ For this experiment, set `CLOCKWORK_DISABLE_INPUTS=0`. This will cause inputs to
 
 ## Overview
 
-In this experiment, 15 independent copies of ResNet50 (i.e., 15 separate model instances) are provisioned on a single worker and one GPU. For each model instance, 16 closed-loop clients are run, which send inference requests to the controller in a closed-loop fashion. That is, a second request is sent immediately and only after a response to the first request is returned.
+In this experiment, 15 independent copies of ResNet50 (i.e., 15 separate model instances) are provisioned on a single worker and one GPU.
+
+For each model instance, 16 closed-loop clients are run, which send inference requests to the controller in a closed-loop fashion. That is, a second request is sent immediately and only after a response to the first request is returned.
 
 The Clockwork client can be invoked using the `comparison_experiment2` workload and default arguments to execute this experiment. Here is the relevant workload description obtained by running `./client -h`:
 	
@@ -29,7 +31,12 @@ Available workloads with parameters:
 	...
 ```
 
-In order to generate statistics for Figure 5, we run multiple experiments, varying the default controller SLO from 10 ms to 500 ms. Since the `comparison_experiment2` workload generator does not assign individual SLOs to each request, the controller assigns a default SLO to each incoming request. The default controller SLO is configured by passing it the appropriate SLO value (in nanoseconds) during invocation. For reference, here are the relevant controller options for the default INFER4 scheduler, obtained by running `./controller -h`:
+In order to generate statistics for Figure 5, we run multiple experiments, varying the default controller SLO from 10 ms to 500 ms.
+
+Since the `comparison_experiment2` workload generator does not assign individual SLOs to each request, the controller assigns a default SLO to each incoming request.
+The default controller SLO is configured by passing it the appropriate SLO value (in nanoseconds) during invocation.
+
+For reference, here are the relevant controller options for the default INFER4 scheduler, obtained by running `./controller -h`:
 
 ```
 USAGE:
