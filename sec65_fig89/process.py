@@ -285,7 +285,7 @@ def process(args):
         plot_infer_prediction(taildata, "%s/%s.pdf" % (args.outputdir, "9_tl_infer_prediction_error"))
         plot_load_prediction(taildata, "%s/%s.pdf" % (args.outputdir, "9_tr_load_prediction_error"))
         plot_infer_completion(taildata, "%s/%s.pdf" % (args.outputdir, "9_bl_infer_completion_error"))
-        plot_load_completion(taildata, "%s/%s.pdf" % (args.outputdir, "9_br_infer_completion_error"))
+        plot_load_completion(taildata, "%s/%s.pdf" % (args.outputdir, "9_br_load_completion_error"))
         plot_throughput(timeseriesdata, "%s/%s.pdf" % (args.outputdir, "8a_throughput"))
         plot_latency(timeseriesdata, "%s/%s.pdf" % (args.outputdir, "8b_timeseries_latency"))
         plot_batchsize(timeseriesdata, "%s/%s.pdf" % (args.outputdir, "8c_timeseries_batchsize"))

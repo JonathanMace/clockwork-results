@@ -38,9 +38,10 @@ ssh_cmd_prefix="ssh -o StrictHostKeyChecking=no -l ${username}"
 mklogdir="mkdir -p ${logdir}; " # Command to create log dir on each machine
 
 # It's a bit tricky to pass environment variables through SSH
-# For now, we pass CLOCKWORK_MODEL_DIR and CLOCKWORK_DISABLE_INPUTS variables
+# For now, we pass CLOCKWORK_MODEL_DIR, CLOCKWORK_LOG_DIR, and
+# CLOCKWORK_DISABLE_INPUTS, and AZURE_TRACE_DIR variables directly
 # AFAIK, other variables used during compilation need not be passed
-# We will add env_vars to all ssh commands
+# We will add these env_vars to all ssh commands
 env_vars="export CLOCKWORK_MODEL_DIR=${CLOCKWORK_MODEL_DIR}; "
 env_vars+="export CLOCKWORK_LOG_DIR=${logdir}; "
 env_vars+="export CLOCKWORK_DISABLE_INPUTS=${CLOCKWORK_DISABLE_INPUTS}; "
@@ -72,8 +73,8 @@ env_vars+="export AZURE_TRACE_DIR=${AZURE_TRACE_DIR}; "
 #-------------------------------------------------------------------------
 workload="azure"                       # NOTE: Leave only trailing arguments empty
 declare -a num_workers_opt=("8")       # (1 GPU x 6 machines) + workload correction
-declare -a use_all_models_opt=("1")    # Default
-declare -a load_factor_opt=("0.45")    # 45% of default (for the new trace)
+declare -a use_all_models_opt=("")     # Default
+declare -a load_factor_opt=("")        # Default
 declare -a memory_load_factor_opt=("") # Default
 declare -a interval_opt=("")           # Default
 declare -a trace_opt=("")              # Default
@@ -107,7 +108,7 @@ declare -a randomise_opt=("")          # Default
 #-------------------------------------------------------------------------
 scheduler="INFER4"                 # NOTE: Leave only trailing arguments empty
 declare -a generate_inputs_opt=(1) # Controller generates inputs
-declare -a max_gpus_opt=(6)        # Assuming 2 GPUs x 10 workers
+declare -a max_gpus_opt=(6)        # Assuming 1 GPU x 6 workers
 declare -a schedule_ahead_opt=("") # Default
 declare -a default_slo_opt=("")    # Default
 declare -a max_exec_opt=("")       # Default
@@ -116,7 +117,7 @@ declare -a max_batch_opt=("")      # Default
 ################################################################################
 
 SECONDS=0
-timeout_duration="140m"
+timeout_duration="8h"
 printf "\nStarting Exp. ${exp_name} for ${timeout_duration}\n"
 printf "The experiment log directory is ${logdir}\n"
 
