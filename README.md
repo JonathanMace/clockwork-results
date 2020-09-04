@@ -49,7 +49,7 @@ The data analysis and plotting scripts are written in Python. They require `Pyth
 
 ### Organization
 
-The repository is structured based on the Evaluation section in the paper. The following table summarizes different experiments in the paper and the directory containing the respective experiment scripts. The subsequent sections in this README explain the experiment in detail.
+The repository is structured based on the Evaluation section in the paper. The following table summarizes different experiments in the paper and the directory containing the respective experiment scripts. The READMEs in the respective experiment directories explain the experiment in detail.
 
 | Experiment Name / Section / Paragraph | Related Figures | Experiment Directory  |
 | :------------- | :---------- | :----------- |
