@@ -21,6 +21,24 @@ The experiments also assume that a password-free SSH connection can be set up to
 
 In general, before starting each experiment, update `client`, `controller`, `workers`, and `username` variables in all files of type `./[EXPDIR]/run.sh` (see the table below) with the appropriate hostnames and username.
 
+#### Setting up a Clockwork Environment on a Machine via Docker
+
+A Docker container is provided that contains the source code, environment and dependencies for each of the Clockwork main processes.
+
+First, run the attached `setup/host_setup.sh' script on your machine. We assume the image runs Ubuntu 18.04 (or greater) and that it has NVIDIA drivers already installed.
+We have run the script on an Amazon Web Services (AWS) `p3.2xlarge' GPU instance using the following image (AMI):
+* Deep Learning Base AMI (Ubuntu 18.04) Version 28.0 - ami-0aead1ac269860fdd
+Please ensure that TCP ports 2200, 12345 and 12346 are accessible by other Clockwork nodes.
+This script will set up a variant of Docker with native GPU support.
+
+Next, set up the Docker environment using the following script on each machine:
+`setup/host_docker.sh'
+When first run, it will grab and run the Clockwork Docker image from Docker Hub.
+The image retrieved large (over 17GB) since it contains pre-compiled models and trace files.
+It will launch a Docker environment reachable via ssh on port 2200 with the same authorized ssh keys
+as the user on the host machine.
+
+
 ### Software Dependencies
 
 The data analysis and plotting scripts are written in Python. They require `Python 3.x` and depend on `numpy`, `panda`, `matplotlib`, and `seaborn` libraries.
