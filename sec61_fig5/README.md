@@ -13,7 +13,9 @@ For this experiment, set `CLOCKWORK_DISABLE_INPUTS=0`. This will cause inputs to
 
 ## Overview
 
-In this experiment, 15 independent copies of ResNet50 (i.e., 15 separate model instances) are provisioned on a single worker and one GPU. For each model instance, 16 closed-loop clients are run, which send inference requests to the controller in a closed-loop fashion. That is, a second request is sent immediately and only after a response to the first request is returned.
+In this experiment, 15 independent copies of ResNet50 (i.e., 15 separate model instances) are provisioned on a single worker and one GPU.
+
+For each model instance, 16 closed-loop clients are run, which send inference requests to the controller in a closed-loop fashion. That is, a second request is sent immediately and only after a response to the first request is returned.
 
 The Clockwork client can be invoked using the `comparison_experiment2` workload and default arguments to execute this experiment. Here is the relevant workload description obtained by running `./client -h`:
 	
@@ -29,7 +31,12 @@ Available workloads with parameters:
 	...
 ```
 
-In order to generate statistics for Figure 5, we run multiple experiments, varying the default controller SLO from 10 ms to 500 ms. Since the `comparison_experiment2` workload generator does not assign individual SLOs to each request, the controller assigns a default SLO to each incoming request. The default controller SLO is configured by passing it the appropriate SLO value (in nanoseconds) during invocation. For reference, here are the relevant controller options for the default INFER4 scheduler, obtained by running `./controller -h`:
+In order to generate statistics for Figure 5, we run multiple experiments, varying the default controller SLO from 10 ms to 500 ms.
+
+Since the `comparison_experiment2` workload generator does not assign individual SLOs to each request, the controller assigns a default SLO to each incoming request.
+The default controller SLO is configured by passing it the appropriate SLO value (in nanoseconds) during invocation.
+
+For reference, here are the relevant controller options for the default INFER4 scheduler, obtained by running `./controller -h`:
 
 ```
 USAGE:
@@ -59,7 +66,7 @@ The telemetry files `clockwork_request_log.tsv` and `clockwork_action_log.tsv` a
 
 For reproducing Figure 5, run the experiment with SLO values of 10ms, 25ms, 50ms, 100ms, 250ms, 500ms (3 hours of experiment time). Make sure the telemetry files for each experiment are either stored in separate directories, or renamed after each experiment run.
 
-In the end, run the `process.py` script to process the telemtry files and produce graphs corresponding to Figure 5. For details, see [Processing Telemetry Data](#Processing Telemetry Data) below.
+In the end, run the `process.py` script to process the telemtry files and produce graphs corresponding to Figure 5. For details, see [Processing Telemetry Data](#processing-telemetry-data) below.
 
 We also provide scripts to automate the aforementioned workflow. 
 
@@ -79,11 +86,13 @@ The experiment takes approximately 3 hours to run.
 
 The experiment is executed from a *master* node. This may or may not be one of the machines on which the Clockwork processes run.
 
-The experiment will be initiated remotely over SSH by the master node.  The experiment assumes that a password-free SSH connection can be used to execute commands remotely.
+The experiment will be initiated remotely over SSH by the master node, assuming that a password-free SSH connection can be used to execute commands remotely.
 
 ### Configuring the scripts
 
-All machines should have Clockwork checked out under the same path.  On the master node, set `CLOCKWORK_BUILD` to the path to Clockwork's build directory (e.g. such that `${CLOCKWORK_BUILD}/worker` can be invoked).
+All machines should have Clockwork checked out under the same path.
+
+On the master node, set `CLOCKWORK_BUILD` to the path to Clockwork's build directory (e.g. such that `${CLOCKWORK_BUILD}/worker` can be invoked).
 
 Modify the following variables in `run.sh`:
 
@@ -122,7 +131,9 @@ In addition, `run.sh` uses `logdir` as the path to send process outputs and logs
 
 The experiment duration is roughly 3 hours.
 
-Upon completion, all necessary logs from remote machines will be copied back to the master node that initiated the experiment. For exmaple, for the experiment run with 25ms SLO, the telemetry files from the controller machine are copied back to the master node at `{logdir}/file=controller_request_25.tsv` and `{logdir}/file=controller_action_25.tsv`
+Upon completion, all necessary logs from remote machines will be copied back to the master node that initiated the experiment.
+
+For exmaple, for the experiment run with 25ms SLO, the telemetry files from the controller machine are copied back to the master node at `{logdir}/file=controller_request_25.tsv` and `{logdir}/file=controller_action_25.tsv`.
 
 ## Processing Telemetry Data
 
@@ -162,7 +173,9 @@ Plotting takes approximately 10 minutes.
 
 ## Customizing Your Environment
 
-Since this experiment deals with only 16 ResNet50 model instances, it is suitable for workers with 16GB GPU Memory as well as workers with low RAM. For details, refer to the [Customizing Your Environemnt](https://gitlab.mpi-sws.org/cld/ml/clockwork/-/blob/master/docs/customizing.md) page in the Clockwork source repository.
+Since this experiment deals with only 16 ResNet50 model instances, it is suitable for workers with 16GB GPU Memory as well as workers with low RAM.
+
+For details, refer to the [Customizing Your Environemnt](https://gitlab.mpi-sws.org/cld/ml/clockwork/-/blob/master/docs/customizing.md) page in the Clockwork source repository.
 
 
 <!--On all worker machines, edit config/default.cfg and change weights_cache_size to 10737418240L.-->
