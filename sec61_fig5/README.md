@@ -98,7 +98,7 @@ Modify the following variables in `run.sh`:
 
 * `client` hostname of machine that will run the client
 * `controller` hostname of machine that will run the controller
-* `worker` hostname of machine that will run the workers
+* `worker` hostname of machine that will run the worker
 * `username` username to use when SSH'ing
 
 In addition, `run.sh` uses `logdir` as the path to send process outputs and logs.
