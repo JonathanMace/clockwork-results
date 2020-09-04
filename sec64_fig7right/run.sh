@@ -30,15 +30,17 @@ do
   worker_arg_for_controller="${worker_arg_for_controller},${workers[$i]}:12345" 
 done
 
-username="arpanbg"                                       # Username and
-ssh_cmd="ssh -o StrictHostKeyChecking=no -l ${username}" # password-free ssh cmd
+# Username and password-free ssh command prefix
+username="arpanbg"
+ssh_cmd_prefix="ssh -o StrictHostKeyChecking=no -l ${username}"
 
 mklogdir="mkdir -p ${logdir}; " # Command to create log dir on each machine
 
 # It's a bit tricky to pass environment variables through SSH
-# For now, we pass CLOCKWORK_MODEL_DIR and CLOCKWORK_DISABLE_INPUTS variables
+# For now, we pass CLOCKWORK_MODEL_DIR, CLOCKWORK_LOG_DIR, and
+# CLOCKWORK_DISABLE_INPUTS variables directly
 # AFAIK, other variables used during compilation need not be passed
-# We will add env_vars to all ssh commands
+# We will add these env_vars to all ssh commands
 env_vars="export CLOCKWORK_MODEL_DIR=${CLOCKWORK_MODEL_DIR}; "
 env_vars+="export CLOCKWORK_LOG_DIR=${logdir}; "
 env_vars+="export CLOCKWORK_DISABLE_INPUTS=${CLOCKWORK_DISABLE_INPUTS}; "
@@ -58,9 +60,9 @@ slo_op="mul"   # FG SLO is increased in a multiplicative manner
 period=30      # Each FG SLO increment happens every 30 seconds
 
 default_slo="86400000000000" # See Clockwork controller process usage below
-generate_inputs="1"          # See Clockwork controller process usage below
+generate_inputs="0"          # See Clockwork controller process usage below
 max_gpus="6"                 # See Clockwork controller process usage below
-schedule_ahead="20000000"    # See Clockwork controller process usage below
+schedule_ahead="5000000"    # See Clockwork controller process usage below
 
 slo_bg=0 # Batch (background or BG) instances are assigned the default SLO
 
@@ -98,7 +100,7 @@ do
       remote_cmd="${mklogdir} nohup ${CLOCKWORK_BUILD}/worker"
       remote_cmd+=" > ${logfile} 2>&1 < /dev/null  & echo \$!"
       printf "Remote worker cmd: ${remote_cmd}\n"
-      worker_pid=$(${ssh_cmd} ${worker} "${remote_cmd}")
+      worker_pid=$(${ssh_cmd_prefix} ${worker} "${remote_cmd}")
       worker_pids+=(${worker_pid})
     done
     echo "All worker processes' PIDs ${worker_pids[@]}"
@@ -142,7 +144,7 @@ do
     remote_cmd+=" ${max_gpus} ${schedule_ahead} ${default_slo}"
     remote_cmd+=" > ${logfile} 2>&1 < /dev/null & echo \$!"
     printf "Remote controller cmd: ${remote_cmd}\n"
-    CONTROLLER_PID=$(${ssh_cmd} ${controller} "${remote_cmd}")
+    CONTROLLER_PID=$(${ssh_cmd_prefix} ${controller} "${remote_cmd}")
     printf "Controller process's PID ${CONTROLLER_PID}\n"
     printf "Sleeping 5s\n"
     sleep 5s
@@ -182,7 +184,7 @@ do
     remote_cmd+=" ${slo_op} ${period} ${num_bg} ${concurrency_bg} ${slo_bg}"
     remote_cmd+=" > ${logfile} 2>&1 < /dev/null"
     printf "Remote client cmd: ${remote_cmd}\n"
-    $(${ssh_cmd} ${client} "${remote_cmd}")
+    $(${ssh_cmd_prefix} ${client} "${remote_cmd}")
     
     # The controller telemetry_file is at /local/clockwork_request_log.tsv
     # Copy it to localhost after the experiment
@@ -194,7 +196,7 @@ do
     # Stop the controller process
     printf "\nStop Clockwork controller on host ${controller}\n"
     remote_cmd="kill -2 ${CONTROLLER_PID}"
-    $(${ssh_cmd} ${controller} "${remote_cmd}")
+    $(${ssh_cmd_prefix} ${controller} "${remote_cmd}")
     
     # Stop all worker processes
     printf "\nStop Clockwork workers on hosts ${workers[@]}\n"
@@ -205,7 +207,7 @@ do
       worker=${workers[$i]}
       worker_pid=${worker_pids[$i]}
       remote_cmd="kill -9 ${worker_pid}"
-      $(${ssh_cmd} ${worker} "${remote_cmd}")
+      $(${ssh_cmd_prefix} ${worker} "${remote_cmd}")
     done
     
     # Sleep for a while before starting the next experiment run

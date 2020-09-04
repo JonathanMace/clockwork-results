@@ -161,7 +161,7 @@ for distribution in distributions:
 		plt.xticks(A, B, rotation=90, fontsize=10)
 		plt.yticks(fontsize=10)
 
-		plotfile = "exp=clockwork-" + exp_name + "_num-models=_dist=" + \
+		plotfile = "exp=clockwork-" + exp_name + "_dist=" + \
 			distribution + "_ts-" + experiment_key + ".pdf"
 		print("Generating " + plotfile)
 		plt.savefig(graphdir + plotfile, bbox_inches='tight', transparent=False)

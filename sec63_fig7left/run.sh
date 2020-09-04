@@ -37,9 +37,10 @@ ssh_cmd_prefix="ssh -o StrictHostKeyChecking=no -l ${username}"
 mklogdir="mkdir -p ${logdir}; " # Command to create log dir on each machine
 
 # It's a bit tricky to pass environment variables through SSH
-# For now, we pass CLOCKWORK_MODEL_DIR and CLOCKWORK_DISABLE_INPUTS variables
+# For now, we pass CLOCKWORK_MODEL_DIR, CLOCKWORK_LOG_DIR, and
+# CLOCKWORK_DISABLE_INPUTS variables directly
 # AFAIK, other variables used during compilation need not be passed
-# We will add env_vars to all ssh commands
+# We will add these env_vars to all ssh commands
 env_vars="export CLOCKWORK_MODEL_DIR=${CLOCKWORK_MODEL_DIR}; "
 env_vars+="export CLOCKWORK_LOG_DIR=${logdir}; "
 env_vars+="export CLOCKWORK_DISABLE_INPUTS=${CLOCKWORK_DISABLE_INPUTS}; "
@@ -60,7 +61,7 @@ period=30      # Each SLO increment happens every 30 seconds
 default_slo="86400000000000" # See Clockwork controller process usage below
 generate_inputs="0"          # See Clockwork controller process usage below
 max_gpus="6"                 # See Clockwork controller process usage below
-schedule_ahead="20000000"    # See Clockwork controller process usage below
+schedule_ahead="5000000"     # See Clockwork controller process usage below
 
 ################################################################################
 
