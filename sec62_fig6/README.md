@@ -62,7 +62,7 @@ After 75 minutes, terminate all processes.
 
 The telemetry files `clockwork_request_log.tsv` and `clockwork_action_log.tsv` are located on `cluster02`, either at `${CLOCKWORK_LOG_DIR}` (if defined and already created) or at `/local/`.
 
-For reproducing Figure 6 graphs, run the `process_request_log.py` and `process_action_log.py` scripts on the respective telemetry files.For details, see [Processing Telemetry Data](#processing-telemetry-data) below.
+For reproducing Figure 6 graphs, run the `process_request_log.py` and `process_action_log.py` scripts on the respective telemetry files. For details, see [Processing Telemetry Data](#processing-telemetry-data) below.
 
 We also provide scripts to automate the aforementioned workflow.
 
