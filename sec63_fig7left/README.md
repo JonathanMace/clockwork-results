@@ -22,15 +22,20 @@ All machines should have Clockwork checked out under the same path.  On the mast
 ## Experiment Configuration
 
 Modify the following variables in `run.sh`:
+
 * `client` hostname of machine that will run the client
 * `controller` hostname of machine that will run the controller
 * `workers` hostnames of 6 machines that will run the workers
 * `username` username to use when SSH'ing
-* `logdir` a path to send process outputs and logs.  This directory will be created on all machines.  At the end of the experiment, outputs will be copied back from machines to the master node from which the experiment was initiated.
+* `logdir` a path to send process outputs and logs
+	* This directory will be created on all machines
+	* At the end of the experiment, outputs will be copied back from machines to the master node from which the experiment was initiated
+	* Currently, `logdir` is set to `/local/clockwork/slo-exp-1/log/[TIMESTAMP]`, based on the timestamp at which the experiment starts
+
 
 Set `CLOCKWORK_BUILD` to Clockwork's build directory.  All nodes must check out Clockwork at the same location.
 
-Set `CLOCKWORK_DISABLE_INPUTS=1`.  This will cause inputs to be generated at the controller instead of at the clients.
+Set `CLOCKWORK_DISABLE_INPUTS=0`.  This will cause inputs to be generated at the clients.
 
 ## Experiment Workflow
 
@@ -39,19 +44,17 @@ Set `CLOCKWORK_DISABLE_INPUTS=1`.  This will cause inputs to be generated at the
 1. Ensure you have followed the basic Clockwork build, setup, and test steps described in the main Clockwork repository
 1. Configure the experiment as described above
 2. From this directory `sh ./run_in_background.sh` will execute `run.sh` in the background
-3. On any machines, you can `tail` the processes at `{logdir}/slo-exp-1/log/[TIMESTAMP]`
-4. On the master node form which the experiment was initiated, you can check progress by tailing `{logdir}/slo-exp-1/log/[TIMESTAMP]/run.log`
-5. The experiment is over once `run.log` has output `Exiting`.  Experiment duration is roughly 40 minutes.
+3. On any machines, you can `tail` the respective logfiles `{logdir}/*.log`
+4. On the master node form which the experiment was initiated, you can check experiment progress by tailing `{logdir}/run.log`
+5. The experiment is over once `run.log` has output `Exiting`.
 
 ### Process the results
 
 Upon completion, all necessary logs will be copied remotely back to the master node that initiated the experiment.
 
-Run `python3 plotter.py -l {logdir}/slo-exp-1/log/[TIMESTAMP]` to plot the experiment graphs.
+Run `python3 plotter.py -l {logdir}` to plot the experiment graphs.
 
-Plotting takes approximately 10 minutes.  Graphs are output to `./slo-exps/slo-exp-1/graphs/`.
-
-The graph produced is the one used in **Figure 7 (Left)**.
+Plotting takes approximately 10 minutes. The graph is output to `graphs/exp=clockwork-slo-exp-1_dist=poisson_ts-[TIMESTAMP].pdf`. The graph produced is the one used in **Figure 7 (Left)**.
 
 ## Experiment Customization
 
