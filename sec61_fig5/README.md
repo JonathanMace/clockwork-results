@@ -79,11 +79,13 @@ The experiment takes approximately 3 hours to run.
 
 The experiment is executed from a *master* node. This may or may not be one of the machines on which the Clockwork processes run.
 
-The experiment will be initiated remotely over SSH by the master node.  The experiment assumes that a password-free SSH connection can be used to execute commands remotely.
+The experiment will be initiated remotely over SSH by the master node, assuming that a password-free SSH connection can be used to execute commands remotely.
 
 ### Configuring the scripts
 
-All machines should have Clockwork checked out under the same path.  On the master node, set `CLOCKWORK_BUILD` to the path to Clockwork's build directory (e.g. such that `${CLOCKWORK_BUILD}/worker` can be invoked).
+All machines should have Clockwork checked out under the same path.
+
+On the master node, set `CLOCKWORK_BUILD` to the path to Clockwork's build directory (e.g. such that `${CLOCKWORK_BUILD}/worker` can be invoked).
 
 Modify the following variables in `run.sh`:
 
@@ -122,7 +124,9 @@ In addition, `run.sh` uses `logdir` as the path to send process outputs and logs
 
 The experiment duration is roughly 3 hours.
 
-Upon completion, all necessary logs from remote machines will be copied back to the master node that initiated the experiment. For exmaple, for the experiment run with 25ms SLO, the telemetry files from the controller machine are copied back to the master node at `{logdir}/file=controller_request_25.tsv` and `{logdir}/file=controller_action_25.tsv`
+Upon completion, all necessary logs from remote machines will be copied back to the master node that initiated the experiment.
+
+For exmaple, for the experiment run with 25ms SLO, the telemetry files from the controller machine are copied back to the master node at `{logdir}/file=controller_request_25.tsv` and `{logdir}/file=controller_action_25.tsv`
 
 ## Processing Telemetry Data
 
@@ -162,7 +166,9 @@ Plotting takes approximately 10 minutes.
 
 ## Customizing Your Environment
 
-Since this experiment deals with only 16 ResNet50 model instances, it is suitable for workers with 16GB GPU Memory as well as workers with low RAM. For details, refer to the [Customizing Your Environemnt](https://gitlab.mpi-sws.org/cld/ml/clockwork/-/blob/master/docs/customizing.md) page in the Clockwork source repository.
+Since this experiment deals with only 16 ResNet50 model instances, it is suitable for workers with 16GB GPU Memory as well as workers with low RAM.
+
+For details, refer to the [Customizing Your Environemnt](https://gitlab.mpi-sws.org/cld/ml/clockwork/-/blob/master/docs/customizing.md) page in the Clockwork source repository.
 
 
 <!--On all worker machines, edit config/default.cfg and change weights_cache_size to 10737418240L.-->
