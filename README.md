@@ -73,7 +73,7 @@ The scripts require that a password-free SSH connection can be set up to execute
 
 ### Script Modifications
 
-All scripts require modification before running, in order to set variables such as `client`, `controller`, and `worker` hostnames/addresses.  These are describe more with each experiment page.
+All scripts require modification before running, in order to set variables such as `client`, `controller`, and `worker` hostnames/addresses.  These are described in more detail with each experiment page.
 
 ### Setting up a Clockwork Environment on a Machine via Docker
 
