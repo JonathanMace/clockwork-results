@@ -12,7 +12,6 @@ parser = argparse.ArgumentParser()
 parser.add_argument('-l', '--logdir', help='Path to the log files', \
 	type=str, required=True, dest='logdir')
 args = parser.parse_args()
-experiment_key = args.logdir.split("/")[-2]
 
 # Experiment settings
 exp_name = "slo-exp-1"
@@ -161,8 +160,7 @@ for distribution in distributions:
 		plt.xticks(A, B, rotation=90, fontsize=10)
 		plt.yticks(fontsize=10)
 
-		plotfile = "exp=clockwork-" + exp_name + "_dist=" + \
-			distribution + "_ts-" + experiment_key + ".pdf"
+		plotfile = "fig7_left_dist=" + distribution + ".pdf"
 		print("Generating " + plotfile)
 		plt.savefig(graphdir + plotfile, bbox_inches='tight', transparent=False)
 

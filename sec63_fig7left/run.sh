@@ -54,8 +54,8 @@ declare -a num_models_vals=(12 48) # Number of independent model instances
 
 slo_start=1    # Initial SLO = execution latency of batch-1 ResNet50 x 1
 slo_end=100    # Maximum SLO = execution latency of batch-1 ResNet50 x 100 
-slo_op="mul"   # SLO is increased in a multiplicative manner
 slo_factor=1.5 # Each SLO increment is by 1.5 times, i.e., by 50%
+slo_op="mul"   # SLO is increased in a multiplicative manner
 period=30      # Each SLO increment happens every 30 seconds
 
 default_slo="86400000000000" # See Clockwork controller process usage below
