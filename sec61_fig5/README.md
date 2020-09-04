@@ -59,7 +59,7 @@ The telemetry files `clockwork_request_log.tsv` and `clockwork_action_log.tsv` a
 
 For reproducing Figure 5, run the experiment with SLO values of 10ms, 25ms, 50ms, 100ms, 250ms, 500ms (3 hours of experiment time). Make sure the telemetry files for each experiment are either stored in separate directories, or renamed after each experiment run.
 
-In the end, run the `process.py` script to process the telemtry files and produce graphs corresponding to Figure 5. For details, see [Processing Telemetry Data](Processing Telemetry Data) below.
+In the end, run the `process.py` script to process the telemtry files and produce graphs corresponding to Figure 5. For details, see [Processing Telemetry Data](#Processing Telemetry Data) below.
 
 We also provide scripts to automate the aforementioned workflow. 
 
