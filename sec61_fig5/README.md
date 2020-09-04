@@ -165,9 +165,8 @@ Plotting takes approximately 10 minutes.
 Since this experiment deals with only 16 ResNet50 model instances, it is suitable for workers with 16GB GPU Memory as well as workers with low RAM. For details, refer to the [Customizing Your Environemnt](https://gitlab.mpi-sws.org/cld/ml/clockwork/-/blob/master/docs/customizing.md) page in the Clockwork source repository.
 
 
-<!--On all worker machines, edit config/default.cfg and change weights_cache_size to 10737418240L.
--->
+<!--On all worker machines, edit config/default.cfg and change weights_cache_size to 10737418240L.-->
 
 <!--* ==TODO==: **Suitability for Workers with 16GB GPU Memory**
-* ==TODO==: **Suitability for Workers with low RAM**-->-->
+* ==TODO==: **Suitability for Workers with low RAM**-->
 
