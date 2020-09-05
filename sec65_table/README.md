@@ -193,7 +193,7 @@ In `run.sh`, all arguments to the client and the controller processes are config
 
 In particular, the Azure trace could be configured to produce a higher load by updating the load factor argument to the client. For example, update `load_factor_opt` to include load factors `"0.75"`, `"1"`, `"1.25"`, or `"1.5"`.
 
-The memory load factor argument allows configuring the Azure trace to use different number of models relative to the worker GPU memory. It provides four different configurations.
+<!-- The memory load factor argument allows configuring the Azure trace to use different number of models relative to the worker GPU memory. It provides four different configurations. -->
 
 Finally, you may also experiment with more workers. For example, in order to experiment with 12 workers, each with 2 GPUs, update `num_workers_opt` and `max_gpus_opt` variables.
 
