@@ -6,5 +6,5 @@ ADD .ssh/authorized_keys /home/clockwork/.ssh/authorized_keys
 RUN service ssh start
 RUN /usr/bin/ssh-keygen -A
 RUN chmod 600 /home/clockwork/.ssh/authorized_keys
-RUN chown 1337 /home/clockwork/.ssh/authorized_keys
+RUN chown 1337 /home/clockwork/.ssh -R
 
