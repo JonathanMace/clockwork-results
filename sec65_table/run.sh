@@ -182,7 +182,7 @@ echo ""
 for worker in "${workers[@]}"
 do
 	echo "Stop any leftover Clockwork worker processes on host ${worker}"
-	remote_cmd="pkill -f /build/worker"
+	remote_cmd="pkill -f ${CLOCKWORK_BUILD}/worker"
 	echo "Remote worker cmd: ${remote_cmd}"
 	$(${ssh_cmd_prefix} ${worker} "${remote_cmd}")
 done

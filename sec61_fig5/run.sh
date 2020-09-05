@@ -93,7 +93,7 @@ for default_slo in "${default_slo_opt[@]}"; do
 
   # Stop any leftover Clockwork worker processes on the worker
   echo "Stop any leftover Clockwork worker process on host ${worker}"
-  remote_cmd="pkill -f /build/worker"
+  remote_cmd="pkill -f ${CLOCKWORK_BUILD}/worker"
   echo "Remote worker cmd: ${remote_cmd}"
   $(${ssh_cmd_prefix} ${worker} "${remote_cmd}")
   echo "Sleeping 2m"

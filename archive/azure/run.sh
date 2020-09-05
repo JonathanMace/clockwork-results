@@ -116,7 +116,7 @@ echo ""
 for worker in "${workers[@]}"
 do
 	echo "Stop any Clockwork worker on host ${worker}, if pending from previous experiments"
-	remote_cmd="pkill -f /build/worker"
+	remote_cmd="pkill -f ${CLOCKWORK_BUILD}/worker"
 	echo "Remote worker cmd: ${remote_cmd}"
 	$(ssh -o StrictHostKeyChecking=no -l ${username} ${worker} "${remote_cmd}")
 done
