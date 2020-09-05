@@ -4,6 +4,11 @@
 # Regarding experiments in 6.4 Can Clockwork Isolate Performance? (slo-exp-2)
 ################################################################################
 
+SSH_PORT=22
+
+# Clockwork docker uses port 2200
+# SSH_PORT=2200 
+
 SCRIPTPATH="$( cd "$(dirname "$0")" ; pwd -P )" # Absolute path to this script 
 EXP_DIR="${SCRIPTPATH}"                         # Experiment dir
 
@@ -32,7 +37,7 @@ done
 
 # Username and password-free ssh command prefix
 username="arpanbg"
-ssh_cmd_prefix="ssh -o StrictHostKeyChecking=no -l ${username}"
+ssh_cmd_prefix="ssh -p ${SSH_PORT} -o StrictHostKeyChecking=no -l ${username}"
 
 mklogdir="mkdir -p ${logdir}; " # Command to create log dir on each machine
 
@@ -191,7 +196,7 @@ do
     printf "\nCopying controller's request telemetry file to ${logdir}\n"
     telemetryfile="${logdir}/file=controller_${config}_request.csv"
     default_telemetryfile="/local/clockwork_request_log.tsv"
-    $(scp ${username}@${controller}:${default_telemetryfile} ${telemetryfile})
+    $(scp -p ${SSH_PORT} ${username}@${controller}:${default_telemetryfile} ${telemetryfile})
 
     # Stop the controller process
     printf "\nStop Clockwork controller on host ${controller}\n"
