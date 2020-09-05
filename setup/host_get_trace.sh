@@ -1,7 +1,7 @@
 #!/bin/bash
 DIR=azure-functions
 
-if [ ! -d $DIR -o "$1" == "-f"]; then
+if [ ! -d $DIR -o "$1" == "-f" ] ; then
 	echo "Grabbing Azure functions trace ..."
 	mkdir -p $DIR
 	cd $DIR

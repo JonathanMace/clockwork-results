@@ -1,7 +1,7 @@
 #!/bin/bash
 DIR=clockwork-modelzoo-volta
 
-if [ ! -d $DIR -o "$1" == "-f"]; then
+if [ ! -d $DIR -o "$1" == "-f" ] ; then
 	echo "Grabbing pre-compiled models (about 16GB), this might take a while ..."
 	mkdir -p $DIR
 	cd $DIR
