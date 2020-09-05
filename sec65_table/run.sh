@@ -5,6 +5,11 @@
 # Tighter SLOs at larger scale (maf-exp-3)
 ################################################################################
 
+SSH_PORT=22
+
+# Clockwork docker uses port 2200
+# SSH_PORT=2200 
+
 SCRIPTPATH="$( cd "$(dirname "$0")" ; pwd -P )" # Absolute path to this script 
 EXP_DIR="${SCRIPTPATH}"                         # Experiment dir
 
@@ -34,7 +39,7 @@ done
 
 # Username and password-free ssh command prefix
 username="arpanbg"
-ssh_cmd_prefix="ssh -o StrictHostKeyChecking=no -l ${username}"
+ssh_cmd_prefix="ssh -p ${SSH_PORT} -o StrictHostKeyChecking=no -l ${username}"
 
 mklogdir="mkdir -p ${logdir}; " # Command to create log dir on each machine
 
@@ -244,7 +249,7 @@ echo ""
 echo "Copying controller's request telemetry file to ${logdir}"
 telemetryfile_dest="${logdir}/file=controller_${config}_request.tsv"
 telemetryfile_src="${logdir}/clockwork_request_log.tsv"
-$(scp ${username}@${controller}:${telemetryfile_src} ${telemetryfile_dest})
+$(scp -p ${SSH_PORT} ${username}@${controller}:${telemetryfile_src} ${telemetryfile_dest})
 
 # The controller action telemetry file is at ${logdir}/clockwork_action_log.tsv
 # Copy it to localhost after the experiment
@@ -252,7 +257,7 @@ echo ""
 echo "Copying controller's action telemetry file to ${logdir}"
 telemetryfile_dest="${logdir}/file=controller_${config}_action.tsv"
 telemetryfile_src="${logdir}/clockwork_action_log.tsv"
-$(scp ${username}@${controller}:${telemetryfile_src} ${telemetryfile_dest})
+$(scp -p ${SSH_PORT} ${username}@${controller}:${telemetryfile_src} ${telemetryfile_dest})
 
 # Stop the controller process
 echo ""

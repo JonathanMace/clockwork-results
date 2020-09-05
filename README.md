@@ -30,7 +30,7 @@ Two additional non-GPU machines are required - one to run the controller, and th
 
 You could set up Clockwork from scratch by following the instructions in the [`clockwork`](https://gitlab.mpi-sws.org/cld/ml/clockwork) repository.  We have verified these instructions on Google Cloud VMs (though, per the previous section, they do not have identical resource offerings)
 
-**TODO: update with info** We have also provided a Docker image which may shortcut some of the steps.
+We have also provided a Docker image and scripts which may shortcut some of the steps.
 
 If access is possible to MPI machines, then we will pre-configure everything ahead of time on your behalf.
 
@@ -80,7 +80,7 @@ All scripts require modification before running, in order to set variables such 
 
 We have provided a Docker container with source code, environment and dependencies for each of the Clockwork main processes.
 
-We assume the image runs Ubuntu 20.04, has at least 50GB of storage. 
+We assume that the image runs Ubuntu 20.04, and has at least 50GB of storage. 
 Your instance should make TCP ports 2200, 12345 and 12346 accessible to other Clockwork nodes.
 
 First, type: `git clone https://gitlab.mpi-sws.org/cld/ml/clockwork-results'.
@@ -88,6 +88,8 @@ First, type: `git clone https://gitlab.mpi-sws.org/cld/ml/clockwork-results'.
 Now, run `clockwork-results/setup/host_setup.sh` on the machine. 
 This will download the latest kernel drivers (v450.51.06) for NVIDIA Tesla v100 in case the machine has such a GPU.
 This script will also set up a variant of Docker with native GPU support, and configure GPU parameters.
+It will also resize `/dev/shm' on the host to use 8GB of RAM, to be used internally. Some experiments may require more
+shared memory through `mount -o remount,rw,exec,size=???G'.
 
 Next, ensure that the SSH public keys you intend to use for experiments exist in the `.ssh/authorized_keys' file under your user's home directory. This file will be copied.
 
@@ -96,9 +98,10 @@ Finally, set up the Docker environment using the following script on your machin
 When first run, it will grab and run the Clockwork Docker image from Docker Hub, for which credentials have been provided.
 The command will launch a Docker environment reachable via SSH on port 2200 on the machine with the same authorized ssh keys
 as your user had on the host instance.
-You can test this by typing `ssh -p 2200 clockwork@localhost' on the machine. The Clockwork binaries exist under `/clockwork/build'.
+You can test this by typing `ssh -p 2200 clockwork@localhost' on the machine. The Clockwork binaries live under `/clockwork/build'.
 
-OPTIONAL:
+_OPTIONAL:_
+
 Many of the experiments rely on precompiled models and the Azure functions trace. 
 You can download each of them using the following commands:
 `clockwork-results/setup/host_get_models.sh`
@@ -107,7 +110,6 @@ and
 Please note that the models are large, and thus make take a while to download.
 The trace is private and so the repository is password-protected. You have been provided with credentials.
 The generated directories will be visible within the Docker environment when you rerun the `host_docker.sh` script.
-Be mindful that you must terminate the existing Docker process through `docker ps` and `docker kill <container ID>'.
 
 ### Additional Software Dependencies
 
