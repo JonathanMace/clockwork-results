@@ -98,6 +98,17 @@ The command will launch a Docker environment reachable via SSH on port 2200 on t
 as your user had on the host instance.
 You can test this by typing `ssh -p 2200 clockwork@localhost' on the machine. The Clockwork binaries exist under `/clockwork/build'.
 
+OPTIONAL:
+Many of the experiments rely on precompiled models and the Azure functions trace. 
+You can download each of them using the following commands:
+`clockwork-results/setup/host_get_models.sh`
+and
+`clockwork-results/setup/host_get_trace.sh`
+Please note that the models are large, and thus make take a while to download.
+The trace is private and so the repository is password-protected. You have been provided with credentials.
+The generated directories will be visible within the Docker environment when you rerun the `host_docker.sh` script.
+Be mindful that you must terminate the existing Docker process through `docker ps` and `docker kill <container ID>'.
+
 ### Additional Software Dependencies
 
 The data analysis and plotting scripts are written in Python. They require `Python 3.x` and depend on `numpy`, `pandas`, `matplotlib`, and `seaborn` libraries.

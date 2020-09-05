@@ -2,8 +2,7 @@ FROM nvidia/cuda:11.0-base
 
 # prerequisites
 RUN DEBIAN_FRONTEND="noninteractive" apt-get update -yqq && apt-get upgrade -yqq
-RUN DEBIAN_FRONTEND="noninteractive" apt-get install --fix-missing -yqq nvidia-cuda-dev git cmake g++-8 g++ libtbb-dev libasio-dev libconfig++ libboost-filesystem-dev autoconf automake libtool curl make unzip libboost-all-dev clang llvm
-
+RUN DEBIAN_FRONTEND="noninteractive" apt-get install --fix-missing -yqq git cmake gcc-8 g++-8 g++ libtbb-dev libasio-dev libconfig++ libboost-filesystem-dev autoconf automake libtool curl make unzip libboost-all-dev clang llvm sudo nvidia-cuda-dev 
 WORKDIR /
 
 # clone the repositories
@@ -43,11 +42,11 @@ WORKDIR /clockwork
 RUN mkdir build
 WORKDIR /clockwork/build
 RUN cmake ..
+RUN update-alternatives --install /usr/bin/g++ g++ /usr/bin/g++-8 8
 RUN make -j ${ncpus}
 
 # set environment variables
 ENV CUDA_CACHE_DISABLE=1
-
 ENV CLOCKWORK_MODEL_DIR=/clockwork-modelzoo-volta
 ENV AZURE_TRACE_DIR=/azure-functions
 
@@ -60,8 +59,8 @@ ENV AZURE_TRACE_DIR=/azure-functions
 #RUN wget -c https://gitlab.mpi-sws.org/cld/ml/clockwork-modelzoo-volta/-/archive/master/clockwork-modelzoo-volta-master.tar.gz -O - |tar -zx
 
 ### CHEATING FOR NOW
-ADD clockwork-modelzoo-volta/ /clockwork-modelzoo-volta
-ADD azure-functions/ /azure-functions
+#ADD clockwork-modelzoo-volta/ /clockwork-modelzoo-volta
+#ADD azure-functions/ /azure-functions
 
 #RUN git clone --depth=1 --recursive --single-branch --branch master https://${repo_username}:${repo_password}@gitlab.mpi-sws.org/cld-private/datasets/azure-functions.git
 #RUN git clone --depth=1 --recursive --single-branch --branch master https://${repo_username}:${repo_password}@gitlab.mpi-sws.org/cld/trace-datasets/azure-functions.git new-azure-functions
@@ -69,11 +68,14 @@ ADD azure-functions/ /azure-functions
 # Add ssh user
 RUN apt-get install -yqq openssh-server
 RUN useradd -s /bin/bash -m clockwork -u 1337
+RUN chown -R clockwork.clockwork /clockwork /tvm /protobuf
+
+# Add useful tools to make the environment friendlier
+RUN apt-get install -yqq vim nano sudo
 
 # keeps the docker running
 #CMD tail -f /dev/null
 RUN mkdir -p /run/sshd
+RUN echo "PermitUserEnvironment yes" >> /etc/sshd_config
 CMD /usr/sbin/sshd -D
-
-
 

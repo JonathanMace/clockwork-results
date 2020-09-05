@@ -3,7 +3,7 @@ TAG=clockworkosdi2020ae/clockwork:latest
 LTAG=clockwork:local
 BASEDIR=~/ # To allow .ssh folder to be included
 
-if [ "$(sudo docker images -q |grep 662d5a1d4d1b)" = "" -o "$1" == "-f" ] ; then
+if [ "$(sudo docker images -q |grep fc0708f5d855)" = "" -o "$1" == "-f" ] ; then
 
 	echo "Provide login details to Docker Hub to access private repo"
 	sudo docker login || exit 1
