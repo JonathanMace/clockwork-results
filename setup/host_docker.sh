@@ -2,6 +2,9 @@
 TAG=clockworkosdi2020ae/clockwork:latest
 LTAG=clockwork:local
 BASEDIR=~/ # To allow .ssh folder to be included
+if [ "$SHMSIZE" == "" ]; then
+	SHMSIZE=8G # 8GB of shared memory
+fi
 
 if [ "$(sudo docker images -q |grep fc0708f5d855)" = "" -o "$1" == "-f" ] ; then
 
@@ -20,6 +23,18 @@ else
 	echo "Clockwork image already exists."
 fi
 
+if [ "$(sudo docker ps |grep 2200)" != "" ]; then
+	sudo docker ps
+	echo "Clockwork is already running. Restart the current process? [y/n]"
+	read -N 1 ANSWER
+	if [ "$ANSWER" = "y" -o "$ANSWER" = "Y" ]; then
+		echo "Terminating process ..."
+		sudo docker kill $(sudo docker ps |grep 2200 |gawk '{print $1}')  || exit 1
+	else
+		echo "Aborting."
+		exit 0
+	fi
+fi
 
 echo "Booting Clockwork environment within Docker... (mounting Azure trace and precompiled models if they have been downloaded)"
 mkdir -p $BASEDIR/logs
@@ -27,6 +42,6 @@ mkdir -p $BASEDIR/azure-functions
 mkdir -p $BASEDIR/clockwork-modelzoo-volta
 MOUNTS="-v $BASEDIR/azure-functions:/azure-functions -v $BASEDIR/clockwork-modelzoo-volta:/clockwork-modelzoo-volta -v $BASEDIR/logs:/logs"
 nvidia-smi 2>&1>/dev/null && HASGPU="--gpus all" || HASGPU=""
-sudo docker run $HASGPU $MOUNTS --ulimit memlock=-1:-1 --ulimit rtprio=-1:-1  -p 2200:22 -p 12345:12345 -p 12346:12346 -d $LTAG && \
+sudo docker run $HASGPU $MOUNTS --shm-size=$SHMSIZE --ulimit memlock=-1:-1 --ulimit rtprio=-1:-1  -p 2200:22 -p 12345:12345 -p 12346:12346 -d $LTAG && \
 echo "Success. You can now be able to enter the environment through 'ssh -p 2200 clockwork@localhost' if your key was in .ssh/authorized_keys"
 
