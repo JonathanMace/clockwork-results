@@ -1,5 +1,5 @@
 #!/bin/bash
-TAG=simbiosys/clockwork:artifact
+TAG=clockworkosdi2020ae/clockwork:latest
 LTAG=clockwork:local
 
 if [ "$(docker images -q |grep d163d04f5b29)" = "" ] ; then

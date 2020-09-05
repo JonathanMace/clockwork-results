@@ -3,15 +3,16 @@
 # host prerequisites
 sudo apt update -yqq && sudo apt upgrade -yqq
 
-# === if need to update cuda
+# === if need to update NVIDIA driver to version 450.51.06
 wget https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2004/x86_64/cuda-ubuntu2004.pin
 sudo mv cuda-ubuntu2004.pin /etc/apt/preferences.d/cuda-repository-pin-600
 sudo apt-key adv --fetch-keys https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2004/x86_64/7fa2af80.pub
 sudo add-apt-repository "deb https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2004/x86_64/ /"
 sudo apt-get update
-sudo apt-get -y install cuda
+sudo apt-get -y install nvidia-driver-450
+#sudo apt-get -y install cuda
 
-# install docker, nvidia-docker, nvidia-cuda-dev 
+# install docker, nvidia-docker, nvidia-container-toolkit
 sudo apt-get install -y apt-transport-https ca-certificates curl software-properties-common 
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo apt-key add -
 sudo add-apt-repository "deb [arch=amd64] https://download.docker.com/linux/ubuntu $(lsb_release -cs) stable"
@@ -30,4 +31,6 @@ sudo systemctl restart docker
 sudo nvidia-smi -pm 1
 sudo nvidia-smi --auto-boost-default=DISABLED
 sudo sysctl -w vm.max_map_count=10000000
-echo performance | sudo tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor
+if [ -e /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor ]; then
+	echo performance | sudo tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor
+fi
