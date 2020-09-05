@@ -45,13 +45,13 @@ Concretely, we suggest the following "warmup" steps before running a full experi
 1. Follow the "Getting Started" instructions for Clockwork in the [`clockwork`](https://gitlab.mpi-sws.org/cld/ml/clockwork) repository.  All documentation in the main Clockwork repository is part of this artifact evaluation process.
 1. Get the system building and running without GPUs, with 3 machines (client, controller, worker_dummy), using the `simple` workload.
 1. Get the system building and running using 1 real GPU, with 3 machines (client, controller, worker).  You can test any workload with only 1 worker (if it's a heavy workload it'll just drop lots of requests).  At this step, you want to try to trigger any configuration errors that could happen (e.g. due to differences between our setup and yours).
-1. You can reproduce larger-scale experiments using only 1 worker, by using the `worker_dummy`.  Thi is an emulated Clockwork worker that does not require a GPU; it can emulate a large number of GPUs from a single machine.
+1. You can reproduce larger-scale experiments using only 1 worker, by using the `worker_dummy`.  This is an emulated Clockwork worker that does not require a GPU; it can emulate a large number of GPUs from a single machine.
 
 The repository is structured based on the Evaluation section in the paper. The following table summarizes different experiments in the paper and the directory containing the respective experiment scripts. The READMEs in the respective experiment directories explain the experiment in detail.
 
 | Experiment Name / Section / Paragraph | Related Figures | Experiment Directory  |
 | :------------- | :---------- | :----------- |
-| 6.1. How does Clockwork Compare? | Figure 5 | [sec61_fig5](sec61_fig5) |
+| 6.1. How Does Clockwork Compare? | Figure 5 | [sec61_fig5](sec61_fig5) |
 | 6.2. Does Clockwork Scale Up? | Figure 6 | [sec62_fig6](sec62_fig6) |
 | 6.3. How Low Can Clockwork Go? | Figure 7 (Left) | [sec63_fig7left](sec63_fig7left) |
 | 6.4. Can Clockwork Isolate Performance? | Figure 7 (Right) | [sec64_fig7right](sec64_fig7right) |
@@ -70,6 +70,7 @@ The experiment scripts assume the following environment variables:
 ### Connections
 
 The scripts require that a password-free SSH connection can be set up to execute commands on each machine remotely. For example, if your username is `alice`, and `cluster01` is one of the worker machines, then `ssh -o StrictHostKeyChecking=no -l alice cluster01 "${CLOCKWORK_BUILD}/worker"` should seamlessly start the `worker` process on machine `cluster01`.
+When you are working with a Docker process (see below), it will open an SSH connection on port 2200 where it will recognize the same authorized SSH hosts (it copies the .ssh/authorized_keys file in the home directory of your user). The username inside a Docker environment is `clockwork', and the `CLOCKWORK_BUILD' directory is `/clockwork/build'. 
 
 ### Script Modifications
 
@@ -79,21 +80,23 @@ All scripts require modification before running, in order to set variables such 
 
 We have provided a Docker container with source code, environment and dependencies for each of the Clockwork main processes.
 
-First, run the attached `setup/host_setup.sh` script on your machine. We assume the image runs Ubuntu 18.04 (or greater) and that it has NVIDIA drivers already installed.
-We have run the script on an Amazon Web Services (AWS) `p3.2xlarge` GPU instance using the following image (AMI):
-* Deep Learning Base AMI (Ubuntu 18.04) Version 28.0 - ami-0aead1ac269860fdd
-Please ensure that TCP ports 2200, 12345 and 12346 are accessible by other Clockwork nodes.
-This script will set up a variant of Docker with native GPU support.
+We assume the image runs Ubuntu 20.04, has at least 50GB of storage. 
+Your instance should make TCP ports 2200, 12345 and 12346 accessible to other Clockwork nodes.
 
-Next, set up the Docker environment using the following script on each machine:
-`setup/host_docker.sh`
-When first run, it will grab and run the Clockwork Docker image from Docker Hub.
-The image retrieved large (over 17GB) since it contains pre-compiled models and trace files.
-It will launch a Docker environment reachable via ssh on port 2200 with the same authorized ssh keys
-as the user on the host machine.
+First, type: `git clone https://gitlab.mpi-sws.org/cld/ml/clockwork-results'.
 
-TODO: Reza/Ymir -- Look at the 'getting started' docs in the main Clockwork repository.  What commands would need to change here when using Docker instead of bare-metal?  How would you run `./worker` or pass arguments to controller?  Which environment variables will get picked up, and which won't?
+Now, run `clockwork-results/setup/host_setup.sh` on the machine. 
+This will download the latest kernel drivers (v450.51.06) for NVIDIA Tesla v100 in case the machine has such a GPU.
+This script will also set up a variant of Docker with native GPU support, and configure GPU parameters.
 
+Next, ensure that the SSH public keys you intend to use for experiments exist in the `.ssh/authorized_keys' file under your user's home directory. This file will be copied.
+
+Finally, set up the Docker environment using the following script on your machine:
+`clockwork-results/setup/host_docker.sh`
+When first run, it will grab and run the Clockwork Docker image from Docker Hub, for which credentials have been provided.
+The command will launch a Docker environment reachable via SSH on port 2200 on the machine with the same authorized ssh keys
+as your user had on the host instance.
+You can test this by typing `ssh -p 2200 clockwork@localhost' on the machine. The Clockwork binaries exist under `/clockwork/build'.
 
 ### Additional Software Dependencies
 
