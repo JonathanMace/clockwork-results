@@ -1,4 +1,4 @@
-FROM simbiosys/clockwork:artifact
+FROM clockworkosdi2020ae/clockwork:latest
 
 # Allow the same ssh access within the container as is on this node
 # Note: requires docker to have the whole home directory as its build context

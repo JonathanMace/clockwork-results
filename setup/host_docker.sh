@@ -3,13 +3,13 @@ TAG=clockworkosdi2020ae/clockwork:latest
 LTAG=clockwork:local
 BASEDIR=~/ # To allow .ssh folder to be included
 
-if [ "$(docker images -q |grep bccf8febe4)" = "" ] ; then
+if [ "$(sudo docker images -q |grep bccf8febe4)" = "" ] ; then
 
 	echo "Provide login details to Docker Hub to access private repo"
-	docker login || exit 1
+	sudo docker login || exit 1
 
 	echo "Retrieving Clockwork container... Please use the Docker Hub credentials provided"
-	docker pull ${TAG} || exit 1
+	sudo docker pull ${TAG} || exit 1
 
 	echo "Download complete"
 
@@ -18,7 +18,7 @@ else
 fi
 
 echo "Adding SSH keys to the environment ..."
-docker build -f $BASEDIR/setup/Dockerfile -t ${LTAG} $BASEDIR
+sudo docker build -f $BASEDIR/clockwork-results/setup/Dockerfile -t ${LTAG} $BASEDIR || exit 1
 
 echo "Booting Clockwork environment within Docker... (mounting Azure trace and precompiled models if they have been downloaded)"
 mkdir -p $BASEDIR/logs
