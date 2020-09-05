@@ -70,7 +70,7 @@ ${CLOCKWORK_BUILD}/worker
 Second, on `cluster02`, run
 
 ```
-${CLOCKWORK_BUILD}/controller INFER4 cluster03:12345,cluster04:12345,cluster05:12345,cluster06:12345,cluster07:12345,cluster08:12345 0 20 5000000 25000000
+${CLOCKWORK_BUILD}/controller INFER4 cluster03:12345,cluster04:12345,cluster05:12345,cluster06:12345,cluster07:12345,cluster08:12345,cluster09:12345,cluster10:12345,cluster11:12345,cluster12:12345 0 20 5000000 25000000
 ```
 
 Third, on `cluster01`, run
