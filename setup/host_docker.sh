@@ -2,9 +2,6 @@
 TAG=clockworkosdi2020ae/clockwork:latest
 LTAG=clockwork:local
 BASEDIR=~/ # To allow .ssh folder to be included
-if [ "$SHMSIZE" == "" ]; then
-	SHMSIZE=8G # 8GB of shared memory
-fi
 
 if [ "$(sudo docker images -q |grep fc0708f5d855)" = "" -o "$1" == "-f" ] ; then
 
@@ -40,8 +37,8 @@ echo "Booting Clockwork environment within Docker... (mounting Azure trace and p
 mkdir -p $BASEDIR/logs
 mkdir -p $BASEDIR/azure-functions
 mkdir -p $BASEDIR/clockwork-modelzoo-volta
-MOUNTS="-v $BASEDIR/azure-functions:/azure-functions -v $BASEDIR/clockwork-modelzoo-volta:/clockwork-modelzoo-volta -v $BASEDIR/logs:/logs"
+MOUNTS="-v $BASEDIR/azure-functions:/azure-functions -v $BASEDIR/clockwork-modelzoo-volta:/clockwork-modelzoo-volta -v $BASEDIR/logs:/logs -v /dev/shm:/dev/shm"
 nvidia-smi 2>&1>/dev/null && HASGPU="--gpus all" || HASGPU=""
-sudo docker run $HASGPU $MOUNTS --shm-size=$SHMSIZE --ulimit memlock=-1:-1 --ulimit rtprio=-1:-1  -p 2200:22 -p 12345:12345 -p 12346:12346 -d $LTAG && \
+sudo docker run $HASGPU $MOUNTS --ulimit memlock=-1:-1 --ulimit rtprio=-1:-1  -p 2200:22 -p 12345:12345 -p 12346:12346 -d $LTAG && \
 echo "Success. You can now be able to enter the environment through 'ssh -p 2200 clockwork@localhost' if your key was in .ssh/authorized_keys"
 

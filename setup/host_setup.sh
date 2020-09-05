@@ -31,6 +31,8 @@ sudo systemctl restart docker
 sudo nvidia-smi -pm 1
 sudo nvidia-smi --auto-boost-default=DISABLED
 sudo sysctl -w vm.max_map_count=10000000
+# Dedicate 8GB of memory to loading of models. Note: Needs to be extended for some experiments (up to 768GB)
+sudo mount /dev/shm -o remount,rw,exec,size=8G
 if [ -e /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor ]; then
 	echo performance | sudo tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor
 fi
