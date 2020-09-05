@@ -4,7 +4,7 @@ This experiment reproduces **Figures 8 and 9** from Section 6.5.
 
 It requires 6 worker machines with GPUs, a non-GPU machine for the controller, and a non-GPU machine for the client.
 
-For this experiment, we set `CLOCKWORK_DISABLE_INPUTS=1`, since we want to generate inputs on the ocntroller.
+For this experiment, we set `CLOCKWORK_DISABLE_INPUTS=1`, since we want to generate inputs on the controller.
 
 ## Overview
 
