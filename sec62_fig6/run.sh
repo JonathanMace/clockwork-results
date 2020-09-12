@@ -146,7 +146,7 @@ echo ""
 echo "Copying controller's request telemetry file to ${logdir}"
 telemetryfile_dest="${logdir}/file=controller_request.tsv"
 telemetryfile_src="${logdir}/clockwork_request_log.tsv"
-$(scp -p ${SSH_PORT} ${username}@${controller}:${telemetryfile_src} ${telemetryfile_dest})
+$(scp -P ${SSH_PORT} ${username}@${controller}:${telemetryfile_src} ${telemetryfile_dest})
 
 # The controller action telemetry file is at ${logdir}/clockwork_action_log.tsv
 # Copy it to localhost after the experiment
@@ -154,7 +154,7 @@ echo ""
 echo "Copying controller's action telemetry file to ${logdir}"
 telemetryfile_dest="${logdir}/file=controller_action.tsv"
 telemetryfile_src="${logdir}/clockwork_action_log.tsv"
-$(scp -p ${SSH_PORT} ${username}@${controller}:${telemetryfile_src} ${telemetryfile_dest})
+$(scp -P ${SSH_PORT} ${username}@${controller}:${telemetryfile_src} ${telemetryfile_dest})
 
 # Stop the controller process
 printf "\nStop Clockwork controller on host ${controller}\n"

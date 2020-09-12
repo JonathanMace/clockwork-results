@@ -183,8 +183,8 @@ do
       # Copy it to localhost after the experiment
       printf "\nCopying controller's request telemetry file to ${logdir}\n"
       telemetryfile="${logdir}/file=controller_${config}_request.csv"
-      default_telemetryfile="/local/clockwork_request_log.tsv"
-      $(scp -p ${SSH_PORT} ${username}@${controller}:${default_telemetryfile} ${telemetryfile})
+      default_telemetryfile="${logdir}/clockwork_request_log.tsv"
+      $(scp -P ${SSH_PORT} ${username}@${controller}:${default_telemetryfile} ${telemetryfile})
 
       # Stop the controller process
       printf "\nStop Clockwork controller on host ${controller}\n"
