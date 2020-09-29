@@ -85,7 +85,7 @@ def process(args):
 
     print("Plotting")
     timeseries = make_timeseries(df)
-    timeseries.to_csv("%s/%s.tsv" % (outputdir, "request_timeseries_data"), sep="\t", index=False)
+    timeseries.to_csv("%s/%s.tsv" % (outputdir, "request_timeseries_data"), sep="\t", index=True)
     plot_throughput(timeseries, "%s/%s.pdf" % (outputdir, "6a-goodput"))
     plot_latency(timeseries, "%s/%s.pdf" % (outputdir, "6b-latency"))
     plot_coldstarts(timeseries, "%s/%s.pdf" % (outputdir, "6c-coldstarts"))

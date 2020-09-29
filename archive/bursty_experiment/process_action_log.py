@@ -504,7 +504,7 @@ def process(args):
 
     print("Plotting")
     timeseries = make_timeseries(df)
-    timeseries.to_csv("%s/%s.tsv" % (outputdir, "action_timeseries_data"), sep="\t", index=False)
+    timeseries.to_csv("%s/%s.tsv" % (outputdir, "action_timeseries_data"), sep="\t", index=True)
     plot_pci(timeseries, "%s/%s.pdf" % (outputdir, "6d-pci"))
     plot_gpu(timeseries, "%s/%s.pdf" % (outputdir, "6e-gpu"))
 
