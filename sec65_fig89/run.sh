@@ -247,16 +247,16 @@ $(${ssh_cmd_prefix} ${client} "${remote_cmd}")
 echo ""
 echo "Copying controller's request telemetry file to ${logdir}"
 request_telemetryfile="${logdir}/file=controller_${config}_request.tsv"
-default_telemetryfile="/local/clockwork_request_log.tsv"
-$(scp -p ${SSH_PORT} ${username}@${controller}:${default_telemetryfile} ${request_telemetryfile})
+default_telemetryfile="${logdir}/clockwork_request_log.tsv"
+$(scp -P ${SSH_PORT} ${username}@${controller}:${default_telemetryfile} ${request_telemetryfile})
 
 # The controller action telemetry file is at /local/clockwork_action_log.tsv
 # Copy it to localhost after the experiment
 echo ""
 echo "Copying controller's action telemetry file to ${logdir}"
 action_telemetryfile="${logdir}/file=controller_${config}_action.tsv"
-default_telemetryfile="/local/clockwork_action_log.tsv"
-$(scp -p ${SSH_PORT} ${username}@${controller}:${default_telemetryfile} ${action_telemetryfile})
+default_telemetryfile="${logdir}/clockwork_action_log.tsv"
+$(scp -P ${SSH_PORT} ${username}@${controller}:${default_telemetryfile} ${action_telemetryfile})
 
 # Stop the controller process
 echo ""
