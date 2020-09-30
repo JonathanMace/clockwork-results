@@ -19,9 +19,11 @@ parser.add_argument('-l', "--leadin", metavar="LEADIN", type=int, default=600, h
 parser.add_argument('-d', "--duration", metavar="DURATION", type=int, default=-1, help="Include the first DURATION seconds of data.  Set to -1 to include all data.  Default -1.")
 parser.add_argument('-b', "--bucketsize", metavar="BUCKETSIZE", type=int, default=60, help="Interval size for time series data.  Default 60 (1 minute).")
 
+actions_cols = ["t", "batch_size", "action_type", "worker_exec_duration", "worker_exec_complete", "expected_exec_duration", "expected_exec_complete"]
+requests_cols = ["t", "result", "deadline_met", "is_coldstart", "model_id", "latency", "arrival_count"]
 
-def load_log(filename, leadin, duration):
-    df = pd.read_csv(filename, sep="\t", header=0)
+def load_log(filename, leadin, duration, usecols=None):
+    df = pd.read_csv(filename, sep="\t", header=0, usecols=usecols)
     df = df.dropna()
 
 
@@ -107,10 +109,10 @@ def make_timeseries(requests, actions, intervalsize):
     actions["bucket"] = ((actions.t - t_min) / bucketsize).astype("int64")
     actions["batch_size_sum"] = actions.batch_size * actions.batch_size
     requests["bucket"] = ((requests.t - t_min) / bucketsize).astype("int64")
-    data = {
-    "bucket": requests.bucket.unique()
-    }
-    data["t"] = data["bucket"] * intervalsize / 60.0  # time in minutes
+    requests["bucket_t"] = requests["bucket"] * intervalsize / 60.0 # time in mins
+
+    data = requests.groupby("bucket").count()[[]]
+    data["t"] = requests.groupby("bucket").bucket_t.min()
     data["throughput"] = requests.groupby("bucket").t.count() / intervalsize
     data["goodput"] = requests[(requests.result == 0) & (requests.deadline_met == True)].groupby("bucket").t.count() / intervalsize
     data["batchsize"] = actions[(actions.action_type == 2)].groupby("bucket").batch_size_sum.sum() / actions[(actions.action_type == 2)].groupby("bucket").batch_size.sum()
@@ -122,10 +124,7 @@ def make_timeseries(requests, actions, intervalsize):
     data["latency_p99"] = requests.groupby("bucket").latency.quantile(0.99) / 1000000.0
     data["latency_max"] = requests.groupby("bucket").latency.max() / 1000000.0
     data["warmmodel"] = requests[(requests.result == 0) & (requests.arrival_count > 0)].groupby("bucket").model_id.nunique()
-
-    datadf = pd.DataFrame(data)
-    datadf = datadf.fillna(0)
-    return datadf
+    return data.fillna(0)
 
 
 def plot_infer_prediction(df, outputfile):
@@ -262,12 +261,14 @@ def process(args):
     inputdir = args.inputdir
     outputdir = args.outputdir
 
-    requestfile = "%s/clockwork_request_log.tsv" % (inputdir,)
-    actionsfile = "%s/clockwork_action_log.tsv" % (inputdir,)
-    requests = load_log(requestfile, args.leadin, args.duration)
-    actions = load_log(actionsfile, args.leadin, args.duration)
+    requestfile = "%s/file=controller_1_request.tsv" % (inputdir,)
+    actionsfile = "%s/file=controller_1_action.tsv" % (inputdir,)
+    requests = load_log(requestfile, args.leadin, args.duration, requests_cols)
+    actions = load_log(actionsfile, args.leadin, args.duration, actions_cols)
     taildata = make_tail_cdf(actions, requests)
+    print("Made tail cdf data")
     timeseriesdata = make_timeseries(requests, actions, args.bucketsize)
+    print("Made timeseries data")
     taildata.to_csv("%s/%s.tsv" % (outputdir, "client_tail_cdf_data"), sep="\t", index=False)
     timeseriesdata.to_csv("%s/%s.tsv" % (outputdir, "timeseries_data"), sep="\t", index=False)
 
