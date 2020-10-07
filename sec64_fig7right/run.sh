@@ -21,11 +21,11 @@ mkdir -p ${logdir}                    # Create log dir locally
 
 ################################################################################
 
-client="volta01"      # Client (need not have any GPUs)
-controller="volta02"  # Controller (need not have any GPUs)
+client="brain23"      # Client (need not have any GPUs)
+controller="volta06"  # Controller (need not have any GPUs)
 
 # Workers (need to have GPUs)
-declare -a workers=("volta03" "volta04" "volta05" "volta06" "volta07" "volta08") 
+declare -a workers=("volta07" "volta08" "volta09" "volta10" "volta11" "volta12")
 
 # Prepare the argument string for the controller containing all worker hostnames
 len1=${#workers[@]}
@@ -119,8 +119,8 @@ do
     #   Run the controller of the given TYPE. Connects to the specified workers.
     #   All subsequent options are controller-specific and passed to that controller.
     # In this experiment, we use the following controller TYPE:
-    #   INFER4 (Up-to-date scheduler with loads and infers)
-    # Options specific to controller INFER4:
+    #   INFER5 (Up-to-date scheduler with loads and infers)
+    # Options specific to controller INFER5:
     #   generate_inputs (bool, default false)
     #     Should inputs and outputs be generated if not present.
     #     Set to true to test network capacity.
@@ -145,7 +145,7 @@ do
     printf "\nStart Clockwork controller remotely on host ${controller}\n"
     logfile="${logdir}/file=controller_${config}.log"
     remote_cmd="${mklogdir} ${env_vars} nohup ${CLOCKWORK_BUILD}/controller"
-    remote_cmd+=" INFER4 ${worker_arg_for_controller} ${generate_inputs}"
+    remote_cmd+=" INFER5 ${worker_arg_for_controller} ${generate_inputs}"
     remote_cmd+=" ${max_gpus} ${schedule_ahead} ${default_slo}"
     remote_cmd+=" > ${logfile} 2>&1 < /dev/null & echo \$!"
     printf "Remote controller cmd: ${remote_cmd}\n"

@@ -21,9 +21,9 @@ mkdir -p ${logdir}                    # Create log dir locally
 
 ################################################################################
 
-client="volta01"      # Client (need not have any GPUs)
-controller="volta02"  # Controller (need not have any GPUs)
-worker="volta03"      # Worker (need to have GPUs)
+client="volta10"      # Client (need not have any GPUs)
+controller="volta11"  # Controller (need not have any GPUs)
+worker="volta12"      # Worker (need to have GPUs)
 
 # Username and password-free ssh command prefix
 username="arpanbg"
@@ -105,7 +105,7 @@ sleep 5s
 printf "\nStart Clockwork controller remotely on host ${controller}\n"
 logfile="${logdir}/file=controller.log"
 remote_cmd="${mklogdir} ${env_vars} nohup ${CLOCKWORK_BUILD}/controller"
-remote_cmd+=" INFER4 ${worker}:12345 ${generate_inputs} ${max_gpus}"
+remote_cmd+=" INFER5 ${worker}:12345 ${generate_inputs} ${max_gpus}"
 remote_cmd+=" > ${logfile} 2>&1 < /dev/null & echo \$!"
 printf "Remote controller cmd: ${remote_cmd}\n"
 CONTROLLER_PID=$(${ssh_cmd_prefix} ${controller} "${remote_cmd}")

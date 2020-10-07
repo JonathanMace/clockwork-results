@@ -22,11 +22,11 @@ mkdir -p ${logdir}                    # Create log dir locally
 
 ################################################################################
 
-client="volta01"      # Client (need not have any GPUs)
-controller="volta02"  # Controller (need not have any GPUs)
+client="brain23"      # Client (need not have any GPUs)
+controller="volta06"  # Controller (need not have any GPUs)
 
 # Workers (need to have GPUs)
-declare -a workers=("volta03" "volta04" "volta05" "volta06" "volta07" "volta08")
+declare -a workers=("volta07" "volta08" "volta09" "volta10" "volta11" "volta12")
 
 # Prepare the argument string for the controller containing all worker hostnames
 len1=${#workers[@]}
@@ -92,8 +92,8 @@ declare -a randomise_opt=("")          # Default
 #   Run the controller of the given TYPE. Connects to the specified workers.
 #   All subsequent options are controller-specific and passed to that controller.
 # In this experiment, we use the following controller TYPE:
-#   INFER4 (Up-to-date scheduler with loads and infers)
-# Options specific to controller INFER4:
+#   INFER5 (Up-to-date scheduler with loads and infers)
+# Options specific to controller INFER5:
 #   generate_inputs (bool, default false)
 #     Should inputs and outputs be generated if not present.
 #     Set to true to test network capacity.
@@ -111,9 +111,9 @@ declare -a randomise_opt=("")          # Default
 #   max_batch (int, default 8)
 #     Don't use batch sizes that exceed this number. Default 8.
 #-------------------------------------------------------------------------
-scheduler="INFER4"                 # NOTE: Leave only trailing arguments empty
+scheduler="INFER5"                 # NOTE: Leave only trailing arguments empty
 declare -a generate_inputs_opt=(1) # Controller generates inputs
-declare -a max_gpus_opt=(6)        # Assuming 1 GPU x 6 workers
+declare -a max_gpus_opt=(12)       # Assuming 2 GPUs x 6 workers
 declare -a schedule_ahead_opt=("") # Default
 declare -a default_slo_opt=("")    # Default
 declare -a max_exec_opt=("")       # Default

@@ -34,7 +34,7 @@ def get_logfiles(logdir):
     return logfiles
 
 def load_log(filename, leadin, duration):
-    df = pd.read_csv(filename, sep="\t", header=0)
+    df = pd.read_csv(filename, sep="\t", header=0, nrows=100000000)
     df = df.dropna()
 
 
@@ -116,6 +116,10 @@ def make_cdf_data(actions, requests, quantiles):
 def make_timeseries(requests, actions, intervalsize):
     t_min = max(requests.t.min(), actions.t.min())
     t_max = min(requests.t.max(), actions.t.max())
+
+    requests = requests[(requests.t >= t_min) & (requests.t <= t_max)]
+    actions = actions[(actions.t >= t_min) & (actions.t <= t_max)]
+
     bucketsize = intervalsize * 1000000000
     actions["bucket"] = ((actions.t - t_min) / bucketsize).astype("int64")
     actions["batch_size_sum"] = actions.batch_size * actions.batch_size

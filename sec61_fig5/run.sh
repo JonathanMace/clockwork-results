@@ -21,9 +21,9 @@ mkdir -p ${logdir}                    # Create log dir locally
 
 ################################################################################
 
-client="volta01"      # Client (need not have any GPUs)
-controller="volta02"  # Controller (need not have any GPUs)
-worker="volta03"      # Worker (need to have GPUs)
+client="volta10"      # Client (need not have any GPUs)
+controller="volta11"  # Controller (need not have any GPUs)
+worker="volta12"      # Worker (need to have GPUs)
 
 # Username and password-free ssh command prefix
 username="arpanbg"
@@ -49,8 +49,8 @@ env_vars+="export CLOCKWORK_DISABLE_INPUTS=${CLOCKWORK_DISABLE_INPUTS}; "
 #   Run the controller of the given TYPE. Connects to the specified workers.
 #   All subsequent options are controller-specific and passed to that controller.
 # In this experiment, we use the following controller TYPE:
-#   INFER4 (Up-to-date scheduler with loads and infers)
-# Options specific to controller INFER4:
+#   INFER5 (Up-to-date scheduler with loads and infers)
+# Options specific to controller INFER5:
 #   generate_inputs (bool, default false)
 #     Should inputs and outputs be generated if not present.
 #     Set to true to test network capacity.
@@ -74,12 +74,13 @@ max_gpus="1"              # 1 GPU per worker
 schedule_ahead="5000000"  # 5ms
 
 # We vary the target SLO from 10ms to 500ms
-declare -a default_slo_opt=(10000000 25000000 50000000 100000000 250000000 500000000)
+#declare -a default_slo_opt=(10000000 25000000 50000000 100000000 250000000 500000000)
+declare -a default_slo_opt=(100000000)
 
 ################################################################################
 
 SECONDS=0
-timeout_duration="30m"
+timeout_duration="15m"
 printf "\nStarting Exp. ${exp_name} for ${timeout_duration}\n"
 printf "The experiment log directory is ${logdir}\n"
 
@@ -118,7 +119,7 @@ for default_slo in "${default_slo_opt[@]}"; do
   printf "\nStart Clockwork controller remotely on host ${controller}\n"
   logfile="${logdir}/file=controller_${config}.log"
   remote_cmd="${mklogdir} ${env_vars} nohup ${CLOCKWORK_BUILD}/controller"
-  remote_cmd+=" INFER4 ${worker}:12345 ${generate_inputs} ${max_gpus}"
+  remote_cmd+=" INFER5 ${worker}:12345 ${generate_inputs} ${max_gpus}"
   remote_cmd+=" ${schedule_ahead} ${default_slo}"
   remote_cmd+=" > ${logfile} 2>&1 < /dev/null & echo \$!"
   printf "Remote controller cmd: ${remote_cmd}\n"
@@ -151,7 +152,7 @@ for default_slo in "${default_slo_opt[@]}"; do
   # Stop the client process after the specified duration
   echo ""
   echo "Stop Clockwork client on host ${client}"
-  remote_cmd="kill -2 ${CLIENT_PID}"
+  remote_cmd="kill -9 ${CLIENT_PID}"
   $(${ssh_cmd_prefix} ${client} "${remote_cmd}")
   
   # The controller request telemetry file is at ${logdir}/clockwork_request_log.tsv

@@ -232,11 +232,12 @@ for distribution in distributions:
 		colors_idx += 1
 		ls_idx += 1
 
-	legend = ax2.legend(loc="center left", title="BC Throughput", ncol=1, \
+	legend = ax2.legend(loc="lower left", title="BC Throughput", ncol=1, \
 		frameon=True, markerscale=2, fontsize=7)
 	plt.setp(legend.get_title(),fontsize=8)
 	#ax2.set_yscale('log')
-	ax2.set_ylim([0, 2500])
+	ax2.set_ylim([0, 4000])
+	#ax2.set_ylim(bottom=0)
 
 	plotfile = "fig7_right_dist=" + distribution + ".pdf"
 	plt.savefig(graphdir + plotfile, bbox_inches='tight', transparent=False)
