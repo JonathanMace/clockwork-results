@@ -34,13 +34,13 @@ Available workloads with parameters:
 
 The default value of `N` is 3600, which works well for workers provisioned on the MPI cluster machines. For workers with lower RAM, `N` can be reduced by half.
 
-The Clockwork controller must be configured to use 1 GPU and a 100ms default SLO. For reference, here are the relevant controller options for the default INFER4 scheduler, obtained by running `./controller -h`:
+The Clockwork controller must be configured to use 1 GPU and a 100ms default SLO. For reference, here are the relevant controller options for the default INFER5 scheduler, obtained by running `./controller -h`:
 
 ```
 USAGE:
   controller [TYPE] [WORKERS] [OPTIONS]
 	...
-	INFER4    The Clockwork Scheduler.  You should usually be using this.  Options:
+	INFER5    The Clockwork Scheduler.  You should usually be using this.  Options:
        generate_inputs    (bool, default false)  Should inputs and outputs be generated if not present.  Set to true to test network capacity
        max_gpus           (int, default 100)  Set to a lower number to limit the number of GPUs.
        schedule_ahead     (int, default 10000000)  How far ahead, in nanoseconds, should the scheduler schedule.
@@ -55,7 +55,7 @@ USAGE:
 To manually run this experiment on machines `cluster01` (client), `cluster02` (controller), `cluster03` (worker), run the following commands in order. Suppose that Clockwork binaries are located at `${CLOCKWORK_BUILD}` on each machine. 
 
 1. On `cluster03`, run `${CLOCKWORK_BUILD}/worker`
-2. On `cluster02`, run `${CLOCKWORK_BUILD}/controller INFER4 cluster03:12345 0 1 100000000`
+2. On `cluster02`, run `${CLOCKWORK_BUILD}/controller INFER5 cluster03:12345 0 1 100000000`
 3. On `cluster01`, run `${CLOCKWORK_BUILD}/client cluster02:12346 bursty_experiment`
 
 After 75 minutes, terminate all processes.

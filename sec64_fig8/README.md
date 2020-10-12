@@ -1,7 +1,7 @@
 # Section 6.4 Can Clockwork Isolate Performance?
 
 This experiment reproduces **Figure 8** from Section 6.4.
-
+INFER5
 The experiment has a similar setup to [sec63_fig7](../sec63_fig7). It uses 8 machines in total (6 with GPUs), and requires approximately 60 minutes.
 
 For this experiment, we set `CLOCKWORK_DISABLE_INPUTS=0`. This will cause inputs to be generated at the clients.
@@ -54,13 +54,13 @@ The `slo-exp-2` workload assigns low-latency SLOs to each request for the `N` mo
 However, the batch SLO on the client side is configured as 0. In this case, the default SLO on the controller side is used. Thus, when invoking the controller, we configure it with a very high default SLO that acts as the batch SLO,
 along with configuring the `generate_inputs`, `max_gpus`, and `schedule_ahead` options.
 
-For reference, here are the relevant controller options for the default INFER4 scheduler, obtained by running `./controller -h`:
+For reference, here are the relevant controller options for the default INFER5 scheduler, obtained by running `./controller -h`:
 
 ```
 USAGE:
   controller [TYPE] [WORKERS] [OPTIONS]
 	...
-	INFER4    The Clockwork Scheduler.  You should usually be using this.  Options:
+	INFER5    The Clockwork Scheduler.  You should usually be using this.  Options:
        generate_inputs    (bool, default false)  Should inputs and outputs be generated if not present.  Set to true to test network capacity
        max_gpus           (int, default 100)  Set to a lower number to limit the number of GPUs.
        schedule_ahead     (int, default 10000000)  How far ahead, in nanoseconds, should the scheduler schedule.
@@ -83,7 +83,7 @@ ${CLOCKWORK_BUILD}/worker
 Second, on `cluster02`, run
 
 ```
-${CLOCKWORK_BUILD}/controller INFER4 cluster03:12345,cluster04:12345,cluster05:12345,cluster06:12345,cluster07:12345,cluster08:12345 0 6 5000000 86400000000000
+${CLOCKWORK_BUILD}/controller INFER5 cluster03:12345,cluster04:12345,cluster05:12345,cluster06:12345,cluster07:12345,cluster08:12345 0 6 5000000 86400000000000
 ```
 
 Third, on `cluster01`, run
