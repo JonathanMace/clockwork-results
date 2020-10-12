@@ -52,11 +52,13 @@ The repository is structured based on the Evaluation section in the paper. The f
 | Experiment Name / Section / Paragraph | Related Figures | Experiment Directory  |
 | :------------- | :---------- | :----------- |
 | 6.1. How Does Clockwork Compare? | Figure 5 | [sec61_fig5](sec61_fig5) |
-| 6.2. Does Clockwork Scale Up? | Figure 6 | [sec62_fig6](sec62_fig6) |
-| 6.3. How Low Can Clockwork Go? | Figure 7 (Left) | [sec63_fig7left](sec63_fig7left) |
-| 6.4. Can Clockwork Isolate Performance? | Figure 7 (Right) | [sec64_fig7right](sec64_fig7right) |
-| 6.5. Is Clockwork Predictable? Paragraphs *Clockwork with realistic workloads* and *Predictable executions*. | Figures 8 and 9| [sec65_fig89](sec65_fig89) |
-| 6.5. Is Clockwork Predictable? Paragraph *Tighter SLOs at large scale*. | Table | [sec65_table](sec65_table) |
+| 6.2. Can Clockwork Serve Thousands? | Figure 6 | [sec62_fig6](sec62_fig6) |
+| 6.3. How Low Can Clockwork Go? | Figure 7 | [sec63_fig7left](sec63_fig7) |
+| 6.4. Can Clockwork Isolate Performance? | Figure 8 | [sec64_fig8](sec64_fig7right) |
+| 6.5. Are Realistic Workloads Predictable? | Figures 9 and 10 | [sec65\_fig9\_fig10](sec65_fig89) |
+| 6.6. Can Clockwork Scale? | Figure 11 | [sec66_fig11](sec66_fig11) |
+
+<!--| 6.5. Is Clockwork Predictable? Paragraph *Tighter SLOs at large scale*. (deprecated) | Table | [sec65_table](sec65_table) |-->
 
 # Additional Setup Information for Experiment Scripts
 
