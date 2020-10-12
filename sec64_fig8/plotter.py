@@ -193,7 +193,7 @@ for distribution in distributions:
   data["SLO_multiplier_val"] = B
   df = pd.DataFrame(data)
   print(df)
-  tsvfile = "fig7_right_dist=" + distribution + "_slo_multiplier_changes.tsv"
+  tsvfile = "fig8_dist=" + distribution + "_slo_multiplier_changes.tsv"
   print("Generating " + tsvfile)
   df.to_csv(graphdir + tsvfile, sep="\t", index=False)
 
@@ -222,7 +222,7 @@ for distribution in distributions:
     
   df = pd.DataFrame(data)
   print(df)
-  tsvfile = "fig7_right_dist=" + distribution + "_workload_satisfaction.tsv"
+  tsvfile = "fig8_dist=" + distribution + "_workload_satisfaction.tsv"
   print("Generating " + tsvfile)
   df.to_csv(graphdir + tsvfile, sep="\t", index=False)
 
@@ -258,7 +258,7 @@ for distribution in distributions:
 
   df = pd.DataFrame(data)
   print(df)
-  tsvfile = "fig7_right_dist=" + distribution + "_tput.tsv"
+  tsvfile = "fig8_dist=" + distribution + "_tput.tsv"
   print("Generating " + tsvfile)
   df.to_csv(graphdir + tsvfile, sep="\t", index=False)
 
@@ -269,7 +269,7 @@ for distribution in distributions:
   ax2.set_ylim([0, 4000])
   #ax2.set_ylim(bottom=0)
 
-  plotfile = "fig7_right_dist=" + distribution + ".pdf"
+  plotfile = "fig8_dist=" + distribution + ".pdf"
   plt.savefig(graphdir + plotfile, bbox_inches='tight', transparent=False)
 
 plt.show()

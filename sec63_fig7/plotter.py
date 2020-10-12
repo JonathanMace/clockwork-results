@@ -148,7 +148,7 @@ for distribution in distributions:
     data["SLO_multiplier_val"] = B
     df = pd.DataFrame(data)
     print(df)
-    tsvfile = "fig7_left_dist=" + distribution + "_slo_multiplier_changes.tsv"
+    tsvfile = "fig7_dist=" + distribution + "_slo_multiplier_changes.tsv"
     print("Generating " + tsvfile)
     df.to_csv(graphdir + tsvfile, sep="\t", index=False)
 
@@ -177,10 +177,10 @@ for distribution in distributions:
     plt.xticks(A, B, rotation=90, fontsize=10)
     plt.yticks(fontsize=10)
 
-    tsvfile = "fig7_left_dist=" + distribution + "_workload_satisfaction.tsv"
+    tsvfile = "fig7_dist=" + distribution + "_workload_satisfaction.tsv"
     print("Generating " + tsvfile)
     df.to_csv(graphdir + tsvfile, sep="\t", index=False)
-    plotfile = "fig7_left_dist=" + distribution + ".pdf"
+    plotfile = "fig7_dist=" + distribution + ".pdf"
     print("Generating " + plotfile)
     plt.savefig(graphdir + plotfile, bbox_inches='tight', transparent=False)
 

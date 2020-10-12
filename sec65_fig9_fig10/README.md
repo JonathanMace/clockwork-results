@@ -1,6 +1,6 @@
 # Section 6.5 Is Clockwork Predictable?
 
-This experiment reproduces **Figures 8 and 9** from Section 6.5.
+This experiment reproduces **Figures 9 and 10** from Section 6.5.
 
 It requires 6 worker machines with GPUs, a non-GPU machine for the controller, and a non-GPU machine for the client.
 
@@ -79,11 +79,11 @@ Third, on `cluster01`, run
 ${CLOCKWORK_BUILD}/client cluster02:12346 azure 8
 ```
 
-Terminate all process after 8 hours. To simply observe the trends in Figures 8 and 9, 2 hours experiment time is sufficient.
+Terminate all process after 8 hours. To simply observe the trends in Figures 9 and 10, 2 hours experiment time is sufficient.
 
 The telemetry files `clockwork_request_log.tsv` and `clockwork_action_log.tsv` are located on `cluster02`, either at `${CLOCKWORK_LOG_DIR}` (if defined and already created) or at `/local/`.
 
-In the end, copy the telemetry files to the master node, and run the `process.py` script to process them and produce graphs corresponding to Figures 8 abd 9. For details, see [Processing Telemetry Data](#processing-telemetry-data) below.
+In the end, copy the telemetry files to the master node, and run the `process.py` script to process them and produce graphs corresponding to Figures 9 and 10. For details, see [Processing Telemetry Data](#processing-telemetry-data) below.
 
 We also provide scripts to automate the aforementioned workflow. 
 
@@ -155,19 +155,19 @@ optional arguments:
                         Interval size for time series data. Default 60 (1 minute).
 ```
 
-To generate the graph corresponding to Figures 8 and 9, run `python3 process.py --inputdir {logdir} --outputdir {logdir}`. If you are running the experiment manually, ensure that all telemetry files are copied to `{logdir}` on the master node.
+To generate the graph corresponding to Figures 9 and 10, run `python3 process.py --inputdir {logdir} --outputdir {logdir}`. If you are running the experiment manually, ensure that all telemetry files are copied to `{logdir}` on the master node.
 
-A total of 9 graphs are produced corresponding to Figures 8 and 9:
+A total of 9 graphs are produced corresponding to Figures 9 and 10:
 
- * `8a_throughput.pdf`
- * `8b_timeseries_latency.pdf`
- * `8c_timeseries_batchsize.pdf`
- * `8d_timeseries_coldmodels.pdf`
- * `8e_timeseries_coldstarts.pdf`
- * `9_bl_infer_completion_error.pdf`
- * `9_br_load_completion_error.pdf`
- * `9_tl_infer_prediction_error.pdf`
- * `9_tr_load_prediction_error.pdf`
+ * `9a_throughput.pdf`
+ * `9b_timeseries_latency.pdf`
+ * `9c_timeseries_batchsize.pdf`
+ * `9d_timeseries_coldmodels.pdf`
+ * `9e_timeseries_coldstarts.pdf`
+ * `10_bl_infer_completion_error.pdf`
+ * `10_br_load_completion_error.pdf`
+ * `10_tl_infer_prediction_error.pdf`
+ * `10_tr_load_prediction_error.pdf`
 
  Plotting takes approximately 10 minutes. 
 

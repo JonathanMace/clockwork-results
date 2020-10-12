@@ -53,9 +53,9 @@ The repository is structured based on the Evaluation section in the paper. The f
 | :------------- | :---------- | :----------- |
 | 6.1. How Does Clockwork Compare? | Figure 5 | [sec61_fig5](sec61_fig5) |
 | 6.2. Can Clockwork Serve Thousands? | Figure 6 | [sec62_fig6](sec62_fig6) |
-| 6.3. How Low Can Clockwork Go? | Figure 7 | [sec63_fig7left](sec63_fig7) |
-| 6.4. Can Clockwork Isolate Performance? | Figure 8 | [sec64_fig8](sec64_fig7right) |
-| 6.5. Are Realistic Workloads Predictable? | Figures 9 and 10 | [sec65\_fig9\_fig10](sec65_fig89) |
+| 6.3. How Low Can Clockwork Go? | Figure 7 | [sec63_fig7](sec63_fig7) |
+| 6.4. Can Clockwork Isolate Performance? | Figure 8 | [sec64_fig8](sec64_fig8) |
+| 6.5. Are Realistic Workloads Predictable? | Figures 9 and 10 | [sec65\_fig9\_fig10](sec65_fig9_fig10) |
 | 6.6. Can Clockwork Scale? | Figure 11 | [sec66_fig11](sec66_fig11) |
 
 <!--| 6.5. Is Clockwork Predictable? Paragraph *Tighter SLOs at large scale*. (deprecated) | Table | [sec65_table](sec65_table) |-->

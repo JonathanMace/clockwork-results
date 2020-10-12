@@ -164,82 +164,6 @@ def make_timeseries(requests, actions, intervalsize):
     return datadf
 
 
-def plot_infer_prediction(df, outputfile):
-    plt.clf()
-    ax = plt.gca()
-
-    def format_fn(tick_val, tick_pos):
-        percentile = (100 - math.pow(10, 2-tick_val))
-        return "%s" % str(percentile)
-
-    ax.yaxis.set_major_formatter(FuncFormatter(format_fn))
-    ax.yaxis.set_major_locator(MaxNLocator(integer=True))
-
-    df.plot(kind='line',y='y', x="infer_prediction_error_under", label="Underpredict", ax=ax)
-    df.plot(kind='line',y='y', x="infer_prediction_error_over", label="Overpredict", ax=ax)
-    plt.title("(9, top-left) Infer Prediction Error")
-    plt.ylabel("Percentile")
-    plt.xlabel("Error (ms)")
-    plt.savefig(outputfile)
-
-
-def plot_load_prediction(df, outputfile):
-    plt.clf()
-    ax = plt.gca()
-
-    def format_fn(tick_val, tick_pos):
-        percentile = (100 - math.pow(10, 2-tick_val))
-        return "%s" % str(percentile)
-
-    ax.yaxis.set_major_formatter(FuncFormatter(format_fn))
-    ax.yaxis.set_major_locator(MaxNLocator(integer=True))
-
-    df.plot(kind='line',y='y', x="load_prediction_error_under", label="Underpredict", ax=ax)
-    df.plot(kind='line',y='y', x="load_prediction_error_over", label="Overpredict", ax=ax)
-    plt.title("(9, top-right) Load Prediction Error")
-    plt.ylabel("Percentile")
-    plt.xlabel("Error (ms)")
-    plt.savefig(outputfile)
-
-
-def plot_infer_completion(df, outputfile):
-    plt.clf()
-    ax = plt.gca()
-
-    def format_fn(tick_val, tick_pos):
-        percentile = (100 - math.pow(10, 2-tick_val))
-        return "%s" % str(percentile)
-
-    ax.yaxis.set_major_formatter(FuncFormatter(format_fn))
-    ax.yaxis.set_major_locator(MaxNLocator(integer=True))
-
-    df.plot(kind='line',y='y', x="infer_completion_error_under", label="Underpredict", ax=ax)
-    df.plot(kind='line',y='y', x="infer_completion_error_over", label="Overpredict", ax=ax)
-    plt.title("(9, bottom-left) Infer Completion Error")
-    plt.ylabel("Percentile")
-    plt.xlabel("Error (ms)")
-    plt.savefig(outputfile)
-
-
-def plot_load_completion(df, outputfile):
-    plt.clf()
-    ax = plt.gca()
-
-    def format_fn(tick_val, tick_pos):
-        percentile = (100 - math.pow(10, 2-tick_val))
-        return "%s" % str(percentile)
-
-    ax.yaxis.set_major_formatter(FuncFormatter(format_fn))
-    ax.yaxis.set_major_locator(MaxNLocator(integer=True))
-
-    df.plot(kind='line',y='y', x="load_completion_error_under", label="Underpredict", ax=ax)
-    df.plot(kind='line',y='y', x="load_completion_error_over", label="Overpredict", ax=ax)
-    plt.title("(9, bottom-right) Load Completion Error")
-    plt.ylabel("Percentile")
-    plt.xlabel("Error (ms)")
-    plt.savefig(outputfile)
-
-
 def plot_throughput(df, outputfile):
     plt.clf()
     ax = plt.gca()
@@ -249,7 +173,7 @@ def plot_throughput(df, outputfile):
     df.plot(kind='line',x='t',y='goodput_p95', label="Goodput (95% SLO)", ax=ax)
     df.plot(kind='line',x='t',y='goodput_p90', label="Goodput (90% SLO)", ax=ax)
     df.plot(kind='line',x='t',y='throughput',label="Throughput", ax=ax)
-    plt.title("(8a) Throughput")
+    plt.title("(11a) Throughput")
     plt.xlabel("Time (Minutes)")
     plt.ylabel("Request Rate (r/s)")
     plt.savefig(outputfile)
@@ -261,7 +185,7 @@ def plot_latency(df, outputfile):
     df.plot(kind='line',x='t',y='latency_median',label="Median",ax=ax)
     df.plot(kind='line',x='t',y='latency_p99',label="99th %ile", ax=ax)
     df.plot(kind='line',x='t',y='latency_max',label="Maximum", ax=ax)
-    plt.title("(8b) Latency")
+    plt.title("(11b) Latency")
     plt.xlabel("Time (Minutes)")
     plt.ylabel("Latency (ms)")
     plt.savefig(outputfile)
@@ -271,30 +195,11 @@ def plot_batchsize(df, outputfile):
     plt.clf()
     ax = plt.gca()
     df.plot(kind='line',x='t',y='batchsize',label="Mean",ax=ax)
-    plt.title("(8c) Batch Size")
+    plt.title("(11c) Batch Size")
     plt.xlabel("Time (Minutes)")
     plt.ylabel("Batch Size")
     plt.savefig(outputfile)
 
-
-def plot_coldmodels(df, outputfile):
-    plt.clf()
-    ax = plt.gca()
-    df.plot(kind='line',x='t',y='coldmodel',label="Total",ax=ax)
-    plt.title("(8d) Cold Models")
-    plt.xlabel("Time (Minutes)")
-    plt.ylabel("Cold Models")
-    plt.savefig(outputfile)
-
-
-def plot_coldstarts(df, outputfile):
-    plt.clf()
-    ax = plt.gca()
-    df.plot(kind='line',x='t',y='coldstart',label="Coldstarts",ax=ax)
-    plt.title("(8e) Cold Starts")
-    plt.xlabel("Time (Minutes)")
-    plt.ylabel("T'put (r/s)")
-    plt.savefig(outputfile)
 
 def plot_throughput_latency(df, outputfile):
     plt.clf()
@@ -339,18 +244,9 @@ def process(args):
         goodput_p90.append(timeseriesdata['goodput_p90'].max())
         throughput.append(timeseriesdata['throughput'].max())
 
-        #plot_infer_prediction(taildata, "%s/%s-%s.pdf" % (args.outputdir, "9_tl_infer_prediction_error", config))
-        #plot_load_prediction(taildata, "%s/%s-%s.pdf" % (args.outputdir, "9_tr_load_prediction_error", config))
-        #plot_infer_completion(taildata, "%s/%s-%s.pdf" % (args.outputdir, "9_bl_infer_completion_error", config))
-        #plot_load_completion(taildata, "%s/%s-%s.pdf" % (args.outputdir, "9_br_load_completion_error", config))
-
-        plot_throughput(timeseriesdata, "%s/%s-%s.pdf" % (args.outputdir, "8a_throughput", config))
-        plot_latency(timeseriesdata, "%s/%s-%s.pdf" % (args.outputdir, "8b_timeseries_latency", config))
-        plot_batchsize(timeseriesdata, "%s/%s-%s.pdf" % (args.outputdir, "8c_timeseries_batchsize", config))
-        #plot_coldmodels(timeseriesdata, "%s/%s-%s.pdf" % (args.outputdir, "8d_timeseries_coldmodels", config))
-        #plot_coldstarts(timeseriesdata, "%s/%s-%s.pdf" % (args.outputdir, "8e_timeseries_coldstarts", config))
-
-        #plot_throughput_latency(timeseriesdata, "%s/%s-%s.pdf" % (args.outputdir, "10a_throughtput_latency", config))
+        plot_throughput(timeseriesdata, "%s/%s-%s.pdf" % (args.outputdir, "11a_throughput", config))
+        plot_latency(timeseriesdata, "%s/%s-%s.pdf" % (args.outputdir, "11b_timeseries_latency", config))
+        plot_batchsize(timeseriesdata, "%s/%s-%s.pdf" % (args.outputdir, "11c_timeseries_batchsize", config))
 
     data = {'num_models': range(10, 151, 10)}
     data['goodput'] = goodput

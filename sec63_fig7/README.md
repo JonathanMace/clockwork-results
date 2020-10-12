@@ -1,6 +1,6 @@
 # Section 6.3 How Low Can Clockwork Go?
 
-This experiment reproduces **Figure 7 (Left)** from Section 6.3.
+This experiment reproduces **Figure 7** from Section 6.3.
 
 This experiment uses 8 machines in total (6 with GPUs), and requires approximately 60 minutes.
 
@@ -44,7 +44,7 @@ Available workloads with parameters:
 	...
 ```
 
-<!--In order to generate Figure 7 (Left), we run six different experiments where `N = 12` or `N = 48`, and where `R = 600`, `R = 1200`, or `R = 2400`.-->
+<!--In order to generate Figure 7, we run six different experiments where `N = 12` or `N = 48`, and where `R = 600`, `R = 1200`, or `R = 2400`.-->
 
 Since the `slo-exp-1` workload assigns low-latency SLOs to each request on the client-side itself, the controller default SLO value is not relevant. Thus, when invoking the controller, we only configure its `generate_inputs`, `max_gpus`, and `schedule_ahead` options. 
 
@@ -90,11 +90,11 @@ The client will terminate automatically after around 10 minutes. Terminate other
 
 The telemetry files `clockwork_request_log.tsv` and `clockwork_action_log.tsv` are located on `cluster02`, either at `${CLOCKWORK_LOG_DIR}` (if defined and already created) or at `/local/`.
 
-For reproducing Figure 7 (Left), run the experiment with six different configurations, where `N = 12` or `N = 48`, and where `R = 600`, `R = 1200`, or `R = 2400`.
+For reproducing Figure 7, run the experiment with six different configurations, where `N = 12` or `N = 48`, and where `R = 600`, `R = 1200`, or `R = 2400`.
 
 Make sure the telemetry files for each experiment are either stored in separate directories, or renamed after each experiment.
 
-In the end, copy all telemetry files to the master node, and run the `process.py` script to process them and produce graphs corresponding to Figure 7 (Left). For details, see [Processing Telemetry Data](#processing-telemetry-data) below.
+In the end, copy all telemetry files to the master node, and run the `process.py` script to process them and produce graphs corresponding to Figure 7. For details, see [Processing Telemetry Data](#processing-telemetry-data) below.
 
 We also provide scripts to automate the aforementioned workflow. 
 
@@ -156,9 +156,9 @@ optional arguments:
                         Path to the log files
 ```
 
-To generate the graph corresponding to **Figure 7 (Left)**, run `python3 plotter.py -l {logdir}`. If you are running the experiment manually, ensure that all telemetry files are copied to `{logdir}` on the master node.
+To generate the graph corresponding to **Figure 7**, run `python3 plotter.py -l {logdir}`. If you are running the experiment manually, ensure that all telemetry files are copied to `{logdir}` on the master node.
 
-The graph is output to `./graphs/fig7_left_dist=poisson.pdf`.
+The graph is output to `./graphs/fig7_dist=poisson.pdf`.
 
 Plotting takes approximately 10 minutes. 
 

@@ -1,4 +1,4 @@
-# Section 6.2 Does Clockwork Scale Up?
+# Section 6.2 Can Clockwork Serve Thousands?
 
 This experiment reproduces **Figure 6** from Section 6.2.
 

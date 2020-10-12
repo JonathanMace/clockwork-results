@@ -66,39 +66,12 @@ def plot_goodput_per_config(inputdir, outputdir, config):
   plt.xticks(fontsize=13)
   plt.yticks(fontsize=13)
 
-  plt.savefig("%s/%s.pdf" % (outputdir, "10b_goodput_median_" + str(10 * config) + "_workers"), bbox_inches='tight', transparent=False)
+  plt.savefig("%s/%s.pdf" % (outputdir, "11a_goodput_median_" + str(10 * config) + "_workers"), bbox_inches='tight', transparent=False)
   
-  tsvfile = "%s/%s.tsv" % (outputdir, "10b_goodput_median_" + str(10 * config) + "_workers")
+  tsvfile = "%s/%s.tsv" % (outputdir, "11a_goodput_median_" + str(10 * config) + "_workers")
   print("Generating " + tsvfile)
   df.to_csv(tsvfile, sep="\t", index=False)
 
-
-def plot_batchsize_per_config(inputdir, outputdir, config):
-  tsvfiles = [y for x in os.walk(inputdir) for y in glob(os.path.join(x[0], 'timeseries_data-' + str(config) + '.tsv'))]
-
-  data = {}
-  idx = 0
-  for tsvfile in tsvfiles:
-    df = pd.read_csv(tsvfile, sep="\t", header=0)
-    if data == {}:
-      data['bucket'] = df['bucket']
-      data['t'] = df['t']
-    data['batchsize' + str(idx)] = df['batchsize']
-    idx += 1
-  df = pd.DataFrame(data)
-  df['batchsize_median'] = (df.filter(regex=r'^batchsize', axis=1)).median(axis=1)
-
-  plt.clf()
-  plt.xticks(fontsize=13)
-  plt.yticks(fontsize=13)
-  ax = plt.gca()
-  ax.set_ylim(0, 8)
-  df.plot(kind='line',x='t',y='batchsize_median', legend=False, ax=ax, figsize=(4, 3.5))
-  plt.xlabel("Time (minutes)", fontsize=15)
-  plt.ylabel("Batch Size", fontsize=15)
-  plt.tight_layout()
-  plt.savefig("%s/%s.pdf" % (outputdir, "10b_batchsize_median_" + str(10 * config) + "_workers"), bbox_inches='tight', transparent=False)
-  
 def plot_aggregate_goodput(inputdir, outputdir):
   tsvfiles = [y for x in os.walk(inputdir) for y in glob(os.path.join(x[0], 'goodput_aggregate_data.tsv'))]
   
@@ -125,9 +98,9 @@ def plot_aggregate_goodput(inputdir, outputdir):
   plt.xticks(range(10, 160, 20), fontsize=13, rotation=45)
   plt.yticks(range(0, 120001, 15000), fontsize=13)
   plt.grid()
-  plt.savefig("%s/%s.pdf" % (outputdir, "10b_goodput_median_aggregate"), bbox_inches='tight', transparent=False)
+  plt.savefig("%s/%s.pdf" % (outputdir, "11b_goodput_median_aggregate"), bbox_inches='tight', transparent=False)
 
-  tsvfile = "%s/%s.tsv" % (outputdir, "10b_goodput_median_aggregate")
+  tsvfile = "%s/%s.tsv" % (outputdir, "11b_goodput_median_aggregate")
   print("Generating " + tsvfile)
   df.to_csv(tsvfile, sep="\t", index=False)
 
@@ -135,7 +108,6 @@ def process(args):
   inputdir = args.inputdir
   outputdir = args.outputdir
 
-  #plot_batchsize_per_config(inputdir, outputdir, 4)
   plot_goodput_per_config(inputdir, outputdir, 4)
   plot_aggregate_goodput(inputdir, outputdir)
 
